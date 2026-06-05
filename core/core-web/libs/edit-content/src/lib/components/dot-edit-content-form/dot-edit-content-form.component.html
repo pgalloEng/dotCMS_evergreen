@@ -1,0 +1,184 @@
+@let contentType = $store.contentType();
+@let contentlet = $store.contentlet();
+@let showSidebar = $store.isSidebarOpen();
+@let actions = $store.getActions();
+@let showWorkflowActions = $store.showWorkflowActions();
+@let activeIndex = $store.activeTab();
+
+<!--Locales-->
+@let currentLocale = $store.currentLocale();
+@let currentLocaleId = currentLocale ? currentLocale.id.toString() : '';
+@let currentIdentifier = $store.currentIdentifier();
+
+<!--Lock-->
+@let isContentLocked = $store.isContentLocked();
+@let canLock = $store.canLock();
+@let lockSwitchLabel = $store.lockSwitchLabel();
+@let tabs = $tabs();
+
+<!-- TODO: Handle the error, no form -->
+@if (form) {
+    <form [formGroup]="form" data-testId="edit-content-form" class="p-fluid h-full">
+        <p-tabs
+            [scrollable]="true"
+            data-testId="edit-content-multiple-tabs"
+            [class.dot-edit-content-tabview--single-tab]="$hasSingleTab()"
+            (valueChange)="onActiveIndexChange($event)"
+            [value]="activeIndex"
+            scrollable="false"
+            class="dot-edit-content-tabview">
+            <!-- Add prepend and append areas to the tabs -->
+            <ng-template
+                dotTabViewInsert
+                [dotTabViewAppend]="appendContent"
+                [dotTabViewAppendContext]="$appendContext" />
+
+            <p-tablist class="border-b border-surface-200 px-8">
+                <!--
+                WARNING: TABS MUST NOT BE LAZY!
+                Custom fields need to execute code that doesn't depend on whether the tab is active or not.
+                They must load earlier, not lazy. Making tabs lazy will break custom fields functionality.
+                -->
+                @for (tab of tabs; track tab; let i = $index) {
+                    <p-tab [value]="i" [@fadeIn]>
+                        {{ tab.title }}
+                    </p-tab>
+                }
+            </p-tablist>
+            <p-tabpanels>
+                @for (tab of tabs; track tab; let i = $index) {
+                    <p-tabpanel [value]="i">
+                        <ng-container *ngTemplateOutlet="tabPanelTemplate; context: { tab: tab }" />
+                    </p-tabpanel>
+                }
+            </p-tabpanels>
+        </p-tabs>
+
+        <!-- Template for the tab tabPanel -->
+        <ng-template #tabPanelTemplate let-tab="tab">
+            @let hiddenFields = $store.hiddenFields();
+            <div class="p-4">
+                @for (row of tab.layout; track row) {
+                    <div
+                        class="mb-4 grid auto-cols-fr grid-flow-col gap-4 last:mb-0"
+                        [class.hidden]="row.columns.some(c => c.fields.length > 0) && row.columns.every(c => c.fields.every(f => hiddenFields[f.variable]))"
+                        data-testId="row">
+                        @for (column of row.columns; track column) {
+                            <div
+                                class="flex flex-col gap-4"
+                                [class.hidden]="column.fields.length > 0 && column.fields.every(f => hiddenFields[f.variable])"
+                                data-testId="column">
+                                @for (field of column.fields; track field) {
+                                    @if (
+                                        isPreservedField(field.fieldType)
+                                            ? $shouldRenderPreservedFields()
+                                            : $shouldRenderFields()
+                                    ) {
+                                        <dot-edit-content-field
+                                            [contentType]="contentType"
+                                            [contentlet]="contentlet"
+                                            [field]="field"
+                                            [class.hidden]="hiddenFields[field.variable]"
+                                            (disabledWYSIWYGChange)="
+                                                onDisabledWYSIWYGChange($event)
+                                            "
+                                            data-testId="field" />
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </ng-template>
+    </form>
+}
+
+<!-- Append template to add to the tabs -->
+<ng-template #appendContent>
+    <div
+        class="ml-auto flex min-h-[50px] w-full items-center gap-4"
+        data-testId="edit-content-actions"
+        [class.dot-edit-content-actions--sidebar-open]="showSidebar">
+        <!-- Left group for lock controls -->
+        @if (!$store.isViewingHistoricalVersion()) {
+            @if (canLock) {
+                <div
+                    class="flex items-center gap-2"
+                    [class.locked]="isContentLocked"
+                    data-testid="content-lock-controls">
+                    <p-toggleSwitch
+                        [ngModel]="isContentLocked"
+                        [ngModelOptions]="{ standalone: true }"
+                        [disabled]="!canLock"
+                        (onChange)="onContentLockChange($event)"
+                        inputId="lockSwitch"
+                        data-testId="content-lock-switch" />
+                    <label for="lockSwitch" class="text-sm">{{ lockSwitchLabel | dm }}</label>
+                </div>
+            }
+        }
+
+        @if ($store.isViewingHistoricalVersion()) {
+            <!-- Historical version actions - only Restore -->
+            <button
+                pButton
+                (click)="$store.restoreCurrentHistoricalVersion()"
+                data-testId="restore-historical-version-button">
+                {{ 'edit.content.sidebar.history.restore' | dm }}
+            </button>
+            <!-- Compare button hidden as requested -->
+        } @else {
+            <!-- Normal actions -->
+            @if ($showPreviewLink()) {
+                <button pButton [text]="true" data-testId="preview-button" (click)="showPreview()">
+                    {{ 'edit.content.preview-link' | dm }}
+                </button>
+            }
+
+            @if (showWorkflowActions) {
+                <dot-workflow-actions
+                    data-testId="workflow-actions"
+                    [loading]="$store.isSaving()"
+                    [disabled]="$store.isSaving()"
+                    (actionFired)="
+                        fireWorkflowAction({
+                            workflow: $event,
+                            inode: contentlet?.inode,
+                            contentType: contentType.variable,
+                            languageId: currentLocaleId,
+                            identifier: currentIdentifier
+                        })
+                    "
+                    [actions]="actions" />
+            }
+        }
+
+        <!-- Sidebar toggle: always visible, icon reflects open/closed state (matches UVE pattern) -->
+        <div
+            class="-mr-4 flex min-h-[52px] shrink-0 items-center justify-center"
+            data-testId="sidebar-toggle">
+            <p-button
+                [rounded]="true"
+                [text]="true"
+                (click)="$store.toggleSidebar()"
+                size="small"
+                data-testId="sidebar-toggle-button">
+                <img
+                    src="/dotAdmin/assets/edit-uve-toolbar/left_panel_open.svg"
+                    [alt]="'edit.content.sidebar.close' | dm"
+                    [class.hidden]="!showSidebar"
+                    class="-scale-x-100"
+                    draggable="false"
+                    data-testId="sidebar-open-icon" />
+                <img
+                    src="/dotAdmin/assets/edit-uve-toolbar/left_panel_close.svg"
+                    [alt]="'edit.content.sidebar.open' | dm"
+                    [class.hidden]="showSidebar"
+                    class="-scale-x-100"
+                    draggable="false"
+                    data-testId="sidebar-close-icon" />
+            </p-button>
+        </div>
+    </div>
+</ng-template>

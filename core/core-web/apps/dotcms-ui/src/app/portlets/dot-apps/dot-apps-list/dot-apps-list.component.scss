@@ -1,0 +1,64 @@
+@use "../../../../../../../libs/dotcms-scss/shared/colors";
+@use "../../../../../../../libs/dotcms-scss/shared/fonts";
+@use "../../../../../../../libs/dotcms-scss/shared/shadows";
+@use "../../../../../../../libs/dotcms-scss/shared/spacing";
+
+@use "variables" as *;
+
+:host {
+    display: flex;
+    height: 100%;
+}
+
+:host ::ng-deep dot-portlet-box {
+    height: 100%;
+}
+
+.dot-apps__header {
+    border-bottom: 1px solid colors.$color-palette-gray-200;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 spacing.$spacing-4 spacing.$spacing-4;
+    width: 100%;
+
+    input {
+        width: 31.42rem;
+    }
+
+    button:first-child {
+        margin-right: spacing.$spacing-1;
+    }
+}
+
+.dot-apps__header-actions {
+    display: flex;
+}
+
+.dot-apps__header-info {
+    align-self: center;
+    display: flex;
+    margin-right: spacing.$spacing-4;
+    gap: spacing.$spacing-1;
+}
+
+.dot-apps-configuration__action_import_button {
+    margin-right: spacing.$spacing-1;
+}
+
+.dot-apps__body {
+    display: grid;
+    grid-gap: spacing.$spacing-4;
+    grid-template-columns: repeat(auto-fill, minmax(23.42rem, 1fr));
+    padding: spacing.$spacing-4;
+    overflow: auto;
+}
+
+.dot-apps__container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: hidden;
+    background-color: colors.$white;
+    box-shadow: shadows.$shadow-m;
+    padding-top: spacing.$spacing-4;
+}

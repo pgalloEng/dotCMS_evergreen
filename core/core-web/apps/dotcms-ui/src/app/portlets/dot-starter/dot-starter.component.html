@@ -1,0 +1,68 @@
+@if (showProfileSelection) {
+    <div
+        data-testid="profile-selection"
+        class="flex h-full min-h-full flex-col items-center justify-center bg-linear-to-br from-blue-50 via-white to-purple-50">
+        <h1
+            data-testid="welcome-heading"
+            class="m-0 text-center text-[50px] leading-6 font-bold tracking-[-0.31px]">
+            Welcome to dotCMS
+        </h1>
+        <p
+            data-testid="welcome-paragraph"
+            class="mt-5 mb-12 text-center text-lg leading-7 tracking-[-0.44px] text-gray-800">
+            Let's build your first dotCMS headless application.
+            <br />
+            First, tell us about your role so we can personalize your experience.
+        </p>
+        <div class="flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <div
+                data-testid="developer-card"
+                class="group relative flex h-[220px] w-[324px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-transparent bg-white p-[34px] shadow-lg shadow-black/10 hover:border-[#426bf0]"
+                (click)="setUserProfile('developer')">
+                <img
+                    class="invisible absolute top-4 right-4 group-hover:visible"
+                    src="/dotAdmin/assets/logos/check-circle.svg"
+                    alt="check" />
+                <dot-color-icon color="blue">
+                    <span class="material-symbols-outlined">code</span>
+                </dot-color-icon>
+                <h3 class="my-4 text-center text-xl leading-6 font-semibold tracking-[-0.31px]">
+                    Developer
+                </h3>
+                <p class="m-0 p-0 text-center text-base text-gray-800">
+                    I'll be building and configuring the
+                    <br />
+                    technical aspects.
+                </p>
+            </div>
+            <div
+                data-testid="marketer-card"
+                class="group relative flex h-[220px] w-[324px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-transparent bg-white p-[34px] shadow-lg shadow-black/10 hover:border-[#426bf0]"
+                (click)="setUserProfile('marketer')">
+                <img
+                    class="invisible absolute top-4 right-4 group-hover:visible"
+                    src="/dotAdmin/assets/logos/check-circle.svg"
+                    alt="check" />
+                <dot-color-icon color="purple">
+                    <span class="material-symbols-outlined">campaign</span>
+                </dot-color-icon>
+                <h3 class="my-4 text-center text-xl leading-6 font-semibold tracking-[-0.31px]">
+                    Marketer
+                </h3>
+                <p class="m-0 p-0 text-center text-base text-gray-800">
+                    I'll be creating and managing content
+                    <br />
+                    for my audience.
+                </p>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showDeveloperGuide) {
+    <dot-onboarding-dev data-testid="onboarding-dev" (eventEmitter)="onUserProfileReset()" />
+}
+
+@if (showMarketerGuide) {
+    <dot-onboarding-author data-testid="onboarding-author" (eventEmitter)="onUserProfileReset()" />
+}

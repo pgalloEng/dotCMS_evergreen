@@ -1,0 +1,34 @@
+@use "../../../shared/colors";
+@use "../../../shared/fonts";
+@use "../../../shared/spacing";
+
+@use "variables" as *;
+
+.p-badge {
+    background: colors.$color-palette-primary;
+    color: colors.$white;
+    font-size: fonts.$font-size-xs;
+    font-weight: 700;
+    min-width: spacing.$spacing-4;
+    height: spacing.$spacing-4;
+    line-height: 1.5;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+}
+.p-badge.p-badge-secondary {
+    background-color: initial;
+    color: colors.$color-palette-secondary;
+    border: 1px solid colors.$color-palette-secondary-500;
+}
+
+.p-badge.p-badge-lg {
+    font-size: fonts.$font-size-lmd;
+    min-width: spacing.$spacing-6;
+    height: spacing.$spacing-6;
+}
+.p-badge.p-badge-xl {
+    font-size: fonts.$font-size-lg;
+    min-width: spacing.$spacing-7;
+    height: spacing.$spacing-7;
+}

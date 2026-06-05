@@ -1,0 +1,22 @@
+{
+    "pageTools": [
+        {
+            "icon": "assets/seo/wave.png",
+            "title": "Wave",
+            "description": "Web Accessibility Evaluation Tools",
+            "runnableLink": "https://wave.webaim.org/report#/{requestHostName}{currentUrl}{urlSearchParams}"
+        },
+        {
+            "icon": "assets/seo/mozilla.png",
+            "title": "Mozilla Observatory",
+            "description": "Web security analysis tool for compliance.",
+            "runnableLink": "https://developer.mozilla.org/en-US/observatory/analyze?host={domainName}"
+        },
+        {
+            "icon": "assets/seo/security-headers.png",
+            "title": "Security Headers",
+            "description": "Security Headers tool enhances website security.",
+            "runnableLink": "https://securityheaders.com/?q={domainName}&followRedirects=on"
+        }
+    ]
+}

@@ -1,0 +1,14 @@
+// Monaco editor internals – cannot be styled with Tailwind (third-party DOM)
+:host ::ng-deep {
+    .editor-container {
+        position: absolute !important;
+        inset: 0;
+    }
+}
+
+:host ::ng-deep .code-editor-disabled {
+    .monaco-mouse-cursor-text,
+    .overflow-guard {
+        cursor: not-allowed;
+    }
+}

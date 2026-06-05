@@ -1,0 +1,43 @@
+@use "../../../shared/colors";
+@use "../../../shared/fonts";
+@use "../../../shared/spacing";
+
+@use "variables" as *;
+
+p-panel {
+    display: block;
+    margin-bottom: spacing.$spacing-5;
+}
+
+.p-panel-toggleable {
+    cursor: pointer;
+    background-color: colors.$color-palette-primary-100;
+
+    &.p-panel-expanded {
+        cursor: default;
+    }
+}
+
+.p-panel-header {
+    font-size: fonts.$font-size-lg;
+    margin: spacing.$spacing-1 0;
+    padding: spacing.$spacing-3 0;
+    position: relative;
+
+    .p-panel-icons span {
+        color: colors.$color-palette-primary;
+        font-size: fonts.$font-size-lg;
+        margin-left: spacing.$spacing-1;
+        margin-right: spacing.$spacing-2;
+    }
+}
+
+.p-panel-icons {
+    display: flex;
+    justify-content: end;
+    flex: 1;
+}
+
+.p-panel-header .p-panel-icons span.pi {
+    margin-right: spacing.$spacing-4;
+}

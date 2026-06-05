@@ -1,0 +1,9 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    &::ng-deep listing-data-table tr {
+        cursor: pointer;
+    }
+}

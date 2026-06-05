@@ -1,0 +1,81 @@
+@use "variables" as *;
+@use "common";
+@use "../../../../shared/colors";
+@use "../../../../shared/common" as common2;
+@use "../../../../shared/fonts";
+@use "../../../../shared/spacing";
+
+p-tableradiobutton.p-element,
+p-radiobutton.p-element {
+    gap: spacing.$spacing-1;
+
+    &.ng-dirty.ng-invalid {
+        .p-radiobutton:not(.p-radiobutton-disabled) {
+            border-color: colors.$color-alert-red;
+        }
+    }
+
+    .p-radiobutton {
+        height: 1.5rem;
+        aspect-ratio: 1/1;
+        border-radius: 50%;
+        border: common.$select-border-size solid colors.$color-palette-gray-400;
+
+        .p-radiobutton-box {
+            height: 1.25rem;
+            border-radius: inherit;
+            aspect-ratio: inherit;
+
+            .p-radiobutton-icon {
+                height: 0.875rem;
+                aspect-ratio: inherit;
+                border-radius: inherit;
+            }
+        }
+
+        &.p-radiobutton-checked {
+            border-color: colors.$color-palette-primary-500;
+
+            .p-radiobutton-box.p-highlight {
+                .p-radiobutton-icon {
+                    background-color: colors.$color-palette-primary-500;
+                }
+            }
+        }
+
+        &.p-radiobutton-disabled {
+            border-color: colors.$color-palette-gray-400;
+            background-color: colors.$color-palette-gray-200;
+
+            .p-radiobutton-box.p-highlight {
+                .p-radiobutton-icon {
+                    background-color: colors.$color-palette-gray-400;
+                }
+            }
+        }
+    }
+
+    .p-radiobutton-label {
+        font-size: fonts.$font-size-md;
+
+        &.p-disabled {
+            color: colors.$color-palette-gray-500;
+        }
+    }
+
+    &:hover:not(:has(.p-radiobutton-disabled)) {
+        cursor: pointer;
+
+        .p-radiobutton {
+            border-color: colors.$color-palette-primary-400;
+        }
+
+        .p-radiobutton-label:hover {
+            cursor: pointer;
+        }
+    }
+
+    .p-radiobutton-focused {
+        outline: common2.$field-border-size solid colors.$color-palette-primary-op-20;
+    }
+}

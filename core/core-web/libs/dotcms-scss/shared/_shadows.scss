@@ -1,0 +1,6 @@
+@use "./colors" as *;
+
+$shadow-xs: 0px 2px 8px 0px hsla(230, 13%, 9%, 0.02);
+$shadow-s: 0px 4px 8px 0px hsla(230, 13%, 9%, 0.06);
+$shadow-m: 0px 8px 16px 0px hsla(230, 13%, 9%, 0.08);
+$shadow-l: 0px 10px 18px 0px hsla(230, 13%, 9%, 0.1);

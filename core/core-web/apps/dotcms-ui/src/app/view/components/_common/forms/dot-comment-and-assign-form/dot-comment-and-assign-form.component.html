@@ -1,0 +1,40 @@
+@if (form) {
+    <form
+        (ngSubmit)="emitValues()"
+        (keyup.enter)="emitValues()"
+        [formGroup]="form"
+        class="form"
+        novalidate>
+        @if (data['assignable']) {
+            <div class="field">
+                <label for="dotRoles">{{ 'assignee.form.assignee' | dm }}</label>
+                <p-select
+                    [options]="dotRoles"
+                    id="dotRoles"
+                    data-testid="assignee-select"
+                    formControlName="assign"
+                    [filter]="true"
+                    filterBy="label"
+                    [filterPlaceholder]="'search' | dm"
+                    appendTo="body" />
+            </div>
+        }
+        @if (data['commentable']) {
+            <div class="field">
+                <label for="comment">{{ 'comment.form.comments' | dm }}</label>
+                <textarea
+                    (keydown.enter)="$event.stopPropagation()"
+                    id="comment"
+                    data-testid="comments-textarea"
+                    pInputTextarea
+                    formControlName="comments"></textarea>
+            </div>
+        }
+        @if (data['moveable']) {
+            <div class="field">
+                <label dotFieldRequired for="move">{{ 'Move' | dm }}</label>
+                <dot-page-selector [folderSearch]="true" id="move" formControlName="pathToMove" />
+            </div>
+        }
+    </form>
+}

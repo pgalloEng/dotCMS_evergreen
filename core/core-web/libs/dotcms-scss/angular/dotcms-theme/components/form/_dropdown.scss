@@ -1,0 +1,156 @@
+@use "variables" as *;
+@use "common";
+@use "mixins";
+@use "../../../../shared/colors";
+@use "../../../../shared/common" as common2;
+@use "../../../../shared/fonts";
+@use "../../../../shared/spacing";
+
+p-dropdown.p-inputwrapper-filled {
+    .p-dropdown {
+        .p-element.p-dropdown-label,
+        input.p-dropdown-label {
+            color: colors.$black;
+        }
+    }
+}
+
+p-dropdown.ng-dirty.ng-invalid > .p-dropdown {
+    border-color: colors.$color-alert-red;
+}
+
+.p-fluid .p-dropdown input.p-dropdown-label {
+    width: 100%;
+}
+
+.p-dropdown {
+    @extend #form-field-base;
+    padding-right: 0;
+    align-items: center;
+
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+
+    &:not(.p-disabled):hover {
+        @extend #form-field-hover;
+    }
+
+    &:not(.p-disabled).p-focus,
+    &.p-dropdown-open {
+        @extend #form-field-focus;
+    }
+
+    .p-element.p-dropdown-label,
+    .p-dropdown-label {
+        padding-right: spacing.$spacing-1;
+        @include mixins.truncate-text;
+
+        &:focus,
+        &:enabled:focus {
+            outline: 0 none;
+            box-shadow: none;
+        }
+    }
+
+    &:has(.p-dropdown-clear-icon) {
+        .p-dropdown-label {
+            padding-right: spacing.$spacing-5;
+        }
+    }
+
+    input.p-dropdown-label {
+        all: unset; // To reset the input native styles
+        width: 100%;
+    }
+
+    .p-dropdown-trigger {
+        @extend #field-trigger;
+
+        .p-dropdown-trigger-icon {
+            @extend #field-trigger-icon;
+        }
+    }
+
+    .p-dropdown-clear-icon {
+        color: colors.$color-palette-primary;
+        right: calc(common2.$field-height-md + spacing.$spacing-1);
+    }
+
+    &.p-disabled {
+        @extend #form-field-disabled;
+
+        .p-dropdown-trigger {
+            color: colors.$color-palette-gray-500;
+        }
+    }
+}
+
+p-dropdown.p-dropdown-sm {
+    .p-dropdown {
+        @extend #form-field-sm;
+
+        .p-dropdown-trigger {
+            @extend #field-trigger-sm;
+        }
+    }
+}
+
+.p-dropdown-panel {
+    @extend #field-panel;
+
+    .p-dropdown-header {
+        @extend #field-panel-header;
+
+        .p-dropdown-filter-container {
+            .p-dropdown-filter {
+                @extend #field-panel-filter;
+            }
+
+            .p-dropdown-filter-icon {
+                @extend #field-panel-filter-icon;
+            }
+        }
+    }
+
+    .p-dropdown-items {
+        @extend #field-panel-items;
+
+        .p-dropdown-item {
+            @extend #field-panel-item;
+
+            &.p-highlight {
+                @extend #field-panel-item-highlight;
+            }
+
+            &:not(.p-highlight):not(.p-disabled):hover {
+                @extend #field-panel-item-hover;
+            }
+
+            &.p-disabled,
+            &.p-highlight.p-disabled {
+                @extend #field-panel-item-disabled;
+            }
+        }
+
+        .p-dropdown-empty-message {
+            @extend #field-panel-empty-message;
+        }
+
+        .p-dropdown-item-group {
+            margin: 0;
+            padding: spacing.$spacing-2;
+            color: colors.$black;
+            background-color: colors.$color-palette-gray-200;
+            font-weight: fonts.$font-weight-bold;
+            -webkit-user-select: none;
+            cursor: default;
+            user-select: none;
+        }
+    }
+
+    &.p-error,
+    &.p-invalid {
+        border-color: colors.$color-alert-red;
+    }
+}

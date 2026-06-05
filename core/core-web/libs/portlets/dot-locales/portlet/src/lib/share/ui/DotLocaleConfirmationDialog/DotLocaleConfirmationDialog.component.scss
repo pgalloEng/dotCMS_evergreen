@@ -1,0 +1,39 @@
+@use "../../../../../../../../dotcms-scss/shared/colors";
+@use "../../../../../../../../dotcms-scss/shared/fonts";
+@use "../../../../../../../../dotcms-scss/shared/spacing";
+
+@use "variables" as *;
+
+:host {
+    display: flex;
+    flex-direction: column;
+}
+
+.locale-confirmation__message {
+    display: flex;
+    gap: spacing.$spacing-2;
+    word-break: break-word;
+    align-items: flex-start;
+
+    i {
+        color: colors.$color-alert-yellow;
+        font-size: fonts.$font-size-md;
+    }
+}
+
+.locale-confirmation__confirmation {
+    display: flex;
+    gap: spacing.$spacing-1;
+    margin: spacing.$spacing-4 0;
+    align-items: center;
+
+    input {
+        flex: 1;
+    }
+}
+
+.locale-confirmation__buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: spacing.$spacing-1;
+}

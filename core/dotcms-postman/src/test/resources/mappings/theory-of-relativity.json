@@ -1,0 +1,44 @@
+{
+  "request": {
+    "method": "POST",
+    "headers": {
+      "Content-Type": {
+        "equalTo": "application/json"
+      },
+      "Authorization": {
+        "equalTo": "Bearer some-api-key-1a2bc3"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matches": ".*\"content\" : \"What is the theory of relativity.*"
+      }
+    ],
+    "urlPathPattern": "/chat/completions"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "id": "cmpl-1",
+      "object": "text_completion",
+      "created": 1699999999,
+      "model": "gpt-3.5-turbo-16k",
+      "choices": [
+        {
+          "index": 0,
+          "logprobs": null,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "The theory of relativity, developed by Albert Einstein, consists of two parts: special relativity and general relativity. Special relativity deals with objects moving at constant speeds, particularly those moving at the speed of light. It introduced the famous equation E=mc\u00b2, showing that energy and mass are interchangeable. General relativity extends this to include gravity, describing it as a curvature of spacetime caused by mass."
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 70,
+        "total_tokens": 80
+      }
+    }
+  }
+}

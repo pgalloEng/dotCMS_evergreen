@@ -1,0 +1,88 @@
+@use "../../shared/colors";
+@use "../../shared/common";
+@use "../../shared/fonts";
+@use "../../shared/spacing";
+
+@use "variables" as *;
+
+.p-component {
+    font-family: fonts.$font-default;
+    font-size: fonts.$font-size-md;
+    font-weight: normal;
+    line-height: normal;
+}
+
+.p-component-overlay {
+    background-color: colors.$white;
+    transition-duration: 0.2s;
+}
+
+.p-disabled,
+.p-component:disabled {
+    opacity: 1;
+}
+
+.p-text-secondary {
+    color: colors.$black;
+}
+
+.p-link {
+    border-radius: common.$border-radius-xs;
+}
+
+.p-link:focus {
+    outline: 0 none;
+    outline-offset: 0;
+    box-shadow: none;
+}
+
+.p-fluid .p-inputgroup .p-button {
+    width: auto;
+}
+
+.p-fluid .p-inputgroup .p-button.p-button-icon-only {
+    width: spacing.$spacing-6;
+}
+
+a.p-button {
+    color: var(--color-palette-primary-500);
+    text-decoration: none;
+}
+
+.p-field > label {
+    font-size: fonts.$font-size-sm;
+}
+
+.p-label-input-required::after {
+    content: "*";
+    color: red;
+    margin-left: 2px;
+    vertical-align: middle;
+}
+
+// Global class for handle size of icons
+.pi {
+    aspect-ratio: 1/1;
+    line-height: 1;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    font-size: common.$icon-md;
+    width: common.$icon-md-box;
+}
+
+[class$="-sm"] .pi {
+    width: common.$icon-sm-box;
+    font-size: common.$icon-sm;
+}
+
+[class$="-lg"] .pi {
+    width: common.$icon-lg-box;
+    font-size: common.$icon-lg;
+}
+
+.truncate-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

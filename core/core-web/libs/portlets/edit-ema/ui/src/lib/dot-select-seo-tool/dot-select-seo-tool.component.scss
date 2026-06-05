@@ -1,0 +1,33 @@
+@use "../../../../../../dotcms-scss/shared/colors";
+@use "../../../../../../dotcms-scss/shared/fonts";
+@use "../../../../../../dotcms-scss/shared/spacing";
+
+@use "variables" as *;
+
+:host {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.dot-select-seo-tool__item {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: spacing.$spacing-1;
+    margin: spacing.$spacing-4 spacing.$spacing-5 0;
+}
+
+.dot-select-seo-tool__icon {
+    font-size: fonts.$font-size-lmd;
+    color: colors.$color-palette-primary-500;
+}
+
+.dot-select-seo-tool__title {
+    margin: 0;
+}
+
+.dot-select-seo-tool__details {
+    font-size: fonts.$font-size-lmd;
+    color: colors.$color-palette-gray-700;
+}

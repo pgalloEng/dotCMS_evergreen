@@ -1,0 +1,27 @@
+<p-toolbar [pt]="{ root: { style: { background: 'var(--surface-0)' } } }">
+    <ng-template pTemplate="start">
+        <dot-crumbtrail class="ml-4 w-full" />
+    </ng-template>
+    <ng-template pTemplate="end">
+        <div class="flex gap-1 items-center">
+            <div class="px-2">
+                <dot-site
+                    [value]="globalStore.siteDetails()?.identifier"
+                    [placeholder]="'Select a site'"
+                    [showSystemHost]="false"
+                    class="w-64"
+                    (onChange)="siteChange($event)"
+                    (onShow)="iframeOverlayService.show()"
+                    (onHide)="iframeOverlayService.hide()" />
+            </div>
+            <ng-container *dotShowHideFeature="featureFlagAnnouncements">
+                <dot-toolbar-announcements />
+            </ng-container>
+            <dot-toolbar-notifications />
+        </div>
+        <div class="flex items-center gap-0">
+            <p-divider layout="vertical" styleClass="ml-0 text-gray-500" />
+            <dot-toolbar-user />
+        </div>
+    </ng-template>
+</p-toolbar>

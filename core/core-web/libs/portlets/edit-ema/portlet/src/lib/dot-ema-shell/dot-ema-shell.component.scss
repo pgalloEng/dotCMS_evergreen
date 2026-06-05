@@ -1,0 +1,27 @@
+:host {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 100%;
+    height: 100%;
+    background-color: var(--color-white);
+
+    router-outlet {
+        display: none;
+    }
+
+    dot-edit-ema-navigation-bar {
+        grid-column-start: -1;
+    }
+}
+
+::ng-deep {
+    .p-dialog.edit-ema-dialog.p-component {
+        .p-dialog-content {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0;
+            height: 100%;
+        }
+    }
+}

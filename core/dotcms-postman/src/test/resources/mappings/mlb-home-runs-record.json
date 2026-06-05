@@ -1,0 +1,44 @@
+{
+  "request": {
+    "method": "POST",
+    "headers": {
+      "Content-Type": {
+        "equalTo": "application/json"
+      },
+      "Authorization": {
+        "equalTo": "Bearer some-api-key-1a2bc3"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matches": ".*\"content\" : \"Who holds the record for the most home runs in a single MLB season.*"
+      }
+    ],
+    "urlPathPattern": "/chat/completions"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "id": "cmpl-7",
+      "object": "text_completion",
+      "created": 1699999999,
+      "model": "gpt-3.5-turbo-16k",
+      "choices": [
+        {
+          "index": 0,
+          "logprobs": null,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "The record for the most home runs in a single Major League Baseball (MLB) season is held by Barry Bonds, who hit 73 home runs in 2001 while playing for the San Francisco Giants."
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 12,
+        "completion_tokens": 37,
+        "total_tokens": 49
+      }
+    }
+  }
+}

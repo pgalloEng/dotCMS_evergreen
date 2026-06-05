@@ -1,0 +1,45 @@
+{
+  "request": {
+    "method": "POST",
+    "headers": {
+      "Content-Type": {
+        "equalTo": "application/json"
+      },
+      "Authorization": {
+        "equalTo": "Bearer some-api-key-1a2bc3"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matches": ".*\"content\" : \".*How are emerging technologies like blockchain and the Internet of Things \\(IoT\\) shaping the future of smart cities.*"
+      }
+    ],
+    "urlPathPattern": "/chat/completions"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "id": "chatcmpl-9eX3XcEpp42K4ekYmyG2QvaXHBlts",
+      "object": "chat.completion",
+      "created": 1719447215,
+      "model": "gpt-3.5-turbo-16k-0613",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "The"
+          },
+          "logprobs": null,
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 116,
+        "completion_tokens": 1,
+        "total_tokens": 117
+      },
+      "system_fingerprint": null
+    }
+  }
+}

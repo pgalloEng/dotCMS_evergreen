@@ -1,0 +1,19 @@
+dot-html-to-image {
+    align-items: center;
+    background-color: #fafafb; // $color-palette-gray-100
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    iframe {
+        border: 0;
+        height: 0;
+        width: 0;
+    }
+
+    mwc-circular-progress {
+        --mdc-theme-primary: $color-palette-primary-500;
+        position: absolute;
+        z-index: 1;
+    }
+}

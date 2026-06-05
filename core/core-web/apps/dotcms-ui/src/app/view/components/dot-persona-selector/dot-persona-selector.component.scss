@@ -1,0 +1,11 @@
+@use "../../../../../../../libs/dotcms-scss/shared/spacing";
+
+@use "variables" as *;
+
+:host {
+    padding: spacing.$spacing-1;
+
+    .readonly {
+        cursor: text;
+    }
+}

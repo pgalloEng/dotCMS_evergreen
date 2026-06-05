@@ -1,0 +1,7 @@
+<p-button
+    (onClick)="toggle($event)"
+    [icon]="$icon() || ''"
+    [styleClass]="$styleClass()"
+    data-testid="dot-menu-button" />
+
+<p-menu [popup]="true" [model]="$model()" #menu appendTo="body" />

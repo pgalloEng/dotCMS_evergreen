@@ -1,0 +1,1499 @@
+import { expect } from '@jest/globals';
+import {
+    byTestId,
+    createComponentFactory,
+    mockProvider,
+    Spectator,
+    SpyObject
+} from '@ngneat/spectator/jest';
+import { patchState } from '@ngrx/signals';
+import { of } from 'rxjs';
+
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { fakeAsync, flush, tick } from '@angular/core/testing';
+import { Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { DialogService } from 'primeng/dynamicdialog';
+import { Tab, Tabs } from 'primeng/tabs';
+import { ToggleSwitch, ToggleSwitchChangeEvent } from 'primeng/toggleswitch';
+
+import {
+    DotContentletService,
+    DotContentTypeService,
+    DotCurrentUserService,
+    DotFormatDateService,
+    DotHttpErrorManagerService,
+    DotMessageService,
+    DotSystemConfigService,
+    DotVersionableService,
+    DotWizardService,
+    DotWorkflowActionsFireService,
+    DotWorkflowEventHandlerService,
+    DotWorkflowsActionsService,
+    DotWorkflowService
+} from '@dotcms/data-access';
+import {
+    DotCMSContentlet,
+    DotCMSContentTypeField,
+    DotCMSWorkflowAction,
+    DotContentletCanLock,
+    DotContentletDepths
+} from '@dotcms/dotcms-models';
+import { GlobalStore } from '@dotcms/store';
+import { DotWorkflowActionsComponent } from '@dotcms/ui';
+import {
+    DotFormatDateServiceMock,
+    MOCK_MULTIPLE_WORKFLOW_ACTIONS,
+    MOCK_SINGLE_WORKFLOW_ACTIONS,
+    mockMatchMedia
+} from '@dotcms/utils-testing';
+
+import { DotEditContentFormComponent } from './dot-edit-content-form.component';
+
+import { DotEditContentService } from '../../services/dot-edit-content.service';
+import { DotEditContentStore } from '../../store/edit-content.store';
+import {
+    MOCK_CONTENTLET_1_TAB as MOCK_CONTENTLET_1_OR_2_TABS,
+    MOCK_CONTENTLET_WITHOUT_DISABLED_WYSIWYG,
+    MOCK_CONTENTTYPE_1_TAB,
+    MOCK_CONTENTTYPE_2_TABS,
+    MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB,
+    MOCK_WORKFLOW_STATUS
+} from '../../utils/edit-content.mock';
+import { generatePreviewUrl } from '../../utils/functions.util';
+
+describe('DotFormComponent', () => {
+    let spectator: Spectator<DotEditContentFormComponent>;
+    let component: DotEditContentFormComponent;
+    let store: InstanceType<typeof DotEditContentStore>;
+    let dotContentTypeService: SpyObject<DotContentTypeService>;
+    let workflowActionsService: SpyObject<DotWorkflowsActionsService>;
+    let workflowActionsFireService: SpyObject<DotWorkflowActionsFireService>;
+    let dotEditContentService: SpyObject<DotEditContentService>;
+    let dotWorkflowService: SpyObject<DotWorkflowService>;
+    let dotContentletService: SpyObject<DotContentletService>;
+
+    const createComponent = createComponentFactory({
+        component: DotEditContentFormComponent,
+
+        providers: [
+            DotEditContentStore,
+            { provide: DotFormatDateService, useClass: DotFormatDateServiceMock },
+            // Due using the store directly
+            mockProvider(DotWorkflowsActionsService),
+            mockProvider(DotWorkflowActionsFireService),
+            mockProvider(DotEditContentService),
+            mockProvider(DotContentTypeService),
+            mockProvider(DotHttpErrorManagerService),
+            mockProvider(DotMessageService),
+            mockProvider(Router),
+            mockProvider(DotWorkflowService),
+            mockProvider(DotContentletService),
+            mockProvider(MessageService),
+            ConfirmationService,
+            mockProvider(DialogService),
+            mockProvider(DotWorkflowEventHandlerService),
+            mockProvider(DotWizardService, {
+                open: jest.fn().mockReturnValue(of({}))
+            }),
+            mockProvider(DotMessageService),
+            mockProvider(DotVersionableService),
+            mockProvider(GlobalStore, {
+                loadCurrentSite: jest.fn(),
+                setCurrentSite: jest.fn(),
+                siteDetails: jest.fn().mockReturnValue(null),
+                addNewBreadcrumb: jest.fn()
+            }),
+            {
+                provide: ActivatedRoute,
+                useValue: {
+                    // Provide an empty snapshot to bypass the Store's onInit,
+                    // allowing direct method calls for testing
+                    get snapshot() {
+                        return { params: { id: undefined, contentType: undefined } };
+                    }
+                }
+            },
+            {
+                provide: DotCurrentUserService,
+                useValue: {
+                    getCurrentUser: () =>
+                        of({
+                            userId: '123',
+                            userName: 'John Doe'
+                        })
+                }
+            },
+            mockProvider(DotSystemConfigService, {
+                getSystemConfig: jest.fn().mockReturnValue(
+                    of({
+                        logos: { loginScreen: '/assets/logo.png', navBar: 'NA' },
+                        colors: { primary: '#000000', secondary: '#FFFFFF', background: '#F5F5F5' },
+                        releaseInfo: { buildDate: 'Jan 01, 2025', version: 'test' },
+                        systemTimezone: {
+                            id: 'UTC',
+                            label: 'Coordinated Universal Time',
+                            offset: 0
+                        },
+                        languages: [
+                            {
+                                country: 'United States',
+                                countryCode: 'US',
+                                id: 1,
+                                isoCode: 'en-us',
+                                language: 'English',
+                                languageCode: 'en'
+                            }
+                        ],
+                        license: {
+                            displayServerId: 'serverId',
+                            isCommunity: true,
+                            level: 100,
+                            levelName: 'COMMUNITY'
+                        },
+                        cluster: { clusterId: 'cluster-id', companyKeyDigest: 'digest' }
+                    })
+                )
+            }),
+            provideHttpClient(),
+            provideHttpClientTesting()
+        ]
+    });
+
+    beforeEach(() => {
+        mockMatchMedia();
+        spectator = createComponent({ detectChanges: false });
+        component = spectator.component;
+        store = spectator.inject(DotEditContentStore);
+
+        dotContentTypeService = spectator.inject(DotContentTypeService);
+        workflowActionsService = spectator.inject(DotWorkflowsActionsService);
+        dotEditContentService = spectator.inject(DotEditContentService);
+        workflowActionsFireService = spectator.inject(DotWorkflowActionsFireService);
+        dotWorkflowService = spectator.inject(DotWorkflowService);
+        dotContentletService = spectator.inject(DotContentletService);
+    });
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+
+    describe('Form creation and validation', () => {
+        beforeEach(() => {
+            dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                of(MOCK_CONTENTTYPE_1_TAB)
+            );
+            workflowActionsService.getByInode.mockReturnValue(
+                of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+            );
+            dotEditContentService.getContentById.mockReturnValue(of(MOCK_CONTENTLET_1_OR_2_TABS));
+            workflowActionsService.getWorkFlowActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+            dotContentletService.canLock.mockReturnValue(
+                of({ canLock: true } as DotContentletCanLock)
+            );
+
+            store.initializeExistingContent({
+                inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                depth: DotContentletDepths.ONE
+            }); // called with the inode of the contentlet
+
+            spectator.detectChanges();
+        });
+
+        it('should initialize form with existing content values', () => {
+            expect(component.form.get('text1').value).toBe('content text 1');
+            expect(component.form.get('text2').value).toBe('content text 2');
+            expect(component.form.get('text3').value).toBe('default value modified');
+        });
+
+        it('should override default values with content values', () => {
+            // text3 had a default value, but it should be overridden
+            expect(component.form.get('text3').value).toBe('default value modified');
+        });
+
+        it('should maintain required validators for existing content', () => {
+            expect(component.form.get('text1').hasValidator(Validators.required)).toBe(true);
+        });
+
+        it('should not create form controls for non-field properties', () => {
+            expect(component.form.get('modUser')).toBeFalsy();
+            expect(component.form.get('modUserName')).toBeFalsy();
+            expect(component.form.get('publishDate')).toBeFalsy();
+        });
+
+        it('should create disabledWYSIWYG form control with existing contentlet values', () => {
+            const disabledWYSIWYGControl = component.form.get('disabledWYSIWYG');
+            expect(disabledWYSIWYGControl).toBeTruthy();
+            expect(disabledWYSIWYGControl?.value).toEqual(['wysiwygField1', 'wysiwygField2']);
+        });
+    });
+
+    describe('New Content', () => {
+        beforeEach(() => {
+            dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                of(MOCK_CONTENTTYPE_1_TAB)
+            );
+            workflowActionsService.getDefaultActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            workflowActionsService.getWorkFlowActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+
+            dotContentletService.canLock.mockReturnValue(
+                of({ canLock: true } as DotContentletCanLock)
+            );
+
+            store.initializeNewContent('TestMock');
+
+            spectator.detectChanges();
+        });
+        it('should initialize text3 with its default value', () => {
+            expect(component.form.get('text3').value).toBe('default value');
+        });
+
+        it('should initialize the form with empty values', () => {
+            expect(component.form.get('text1').value).toBeNull();
+            expect(component.form.get('text2').value).toBeNull();
+            expect(component.form.get('text3').value).not.toBeNull(); // has default value
+            expect(component.form.get('nonexistentField')).toBeFalsy();
+        });
+
+        it('should apply validators correctly', () => {
+            expect(component.form.get('text1').hasValidator(Validators.required)).toBe(true);
+            expect(component.form.get('text2').hasValidator(Validators.required)).toBe(false);
+            expect(component.form.get('text3').hasValidator(Validators.required)).toBe(false);
+        });
+
+        it('should create disabledWYSIWYG form control with empty array for new content', () => {
+            const disabledWYSIWYGControl = component.form.get('disabledWYSIWYG');
+            expect(disabledWYSIWYGControl).toBeTruthy();
+            expect(disabledWYSIWYGControl?.value).toEqual([]);
+        });
+
+        it('should render the correct number of rows, columns and fields', fakeAsync(() => {
+            // First, ensure the component is fully initialized
+            spectator.detectChanges();
+
+            // Give time for Angular to process any pending tasks
+            tick();
+
+            // Find the first tab content
+            const form = spectator.query(byTestId('edit-content-form'));
+            expect(form).toBeTruthy();
+
+            // If we can directly query the elements even though they are in a tab
+            const rows = spectator.queryAll(byTestId('row'));
+            const columns = spectator.queryAll(byTestId('column'));
+            const fields = spectator.queryAll(byTestId('field'));
+
+            expect(rows.length).toBe(1);
+            expect(columns.length).toBe(2);
+            expect(fields.length).toBe(3);
+
+            // Clean up any pending async operations
+            flush();
+        }));
+    });
+
+    describe('With multiple tabs and existing content', () => {
+        beforeEach(() => {
+            dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                of(MOCK_CONTENTTYPE_2_TABS)
+            );
+            dotEditContentService.getContentById.mockReturnValue(of(MOCK_CONTENTLET_1_OR_2_TABS));
+            workflowActionsService.getByInode.mockReturnValue(
+                of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+            );
+            workflowActionsFireService.fireTo.mockReturnValue(of(MOCK_CONTENTLET_1_OR_2_TABS));
+            workflowActionsService.getWorkFlowActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+            dotContentletService.canLock.mockReturnValue(
+                of({ canLock: true } as DotContentletCanLock)
+            );
+
+            store.initializeExistingContent({
+                inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                depth: DotContentletDepths.ONE
+            }); // called with the inode of the contentlet
+            spectator.flushEffects(); // Wait for async store effects to complete
+            spectator.detectChanges();
+        });
+
+        describe('UI', () => {
+            it('should render two tabs', () => {
+                const tabView = spectator.query(Tabs);
+                expect(tabView).toBeTruthy();
+
+                const tabPanels = spectator.queryAll(Tab);
+                expect(tabPanels.length).toBe(2);
+                // PrimeNG v21 uses .p-tab for tab headers
+                const tabHeaders = spectator.queryAll('.p-tab');
+                expect(tabHeaders.length).toBe(2);
+                expect(tabHeaders[0]?.textContent?.trim()).toBe('Content');
+                expect(tabHeaders[1]?.textContent?.trim()).toBe('New Tab');
+            });
+
+            it('should have append area', () => {
+                const appendArea = spectator.query(byTestId('tabview-append-content'));
+                expect(appendArea).toBeTruthy();
+            });
+
+            it('should render workflow actions and sidebar toggle in append area', () => {
+                const sidebarToggle = spectator.query(byTestId('sidebar-toggle'));
+                const sidebarButton =
+                    spectator.query(byTestId('sidebar-toggle-button')) ??
+                    sidebarToggle?.querySelector('button');
+                const workflowActions = spectator.query(DotWorkflowActionsComponent);
+
+                expect(workflowActions).toBeTruthy();
+                expect(sidebarToggle).toBeTruthy();
+                expect(sidebarButton).toBeTruthy();
+            });
+
+            it('should call toggleSidebar when sidebar button is clicked', () => {
+                const sidebarToggle = spectator.query(byTestId('sidebar-toggle'));
+                const sidebarButton =
+                    spectator.query(byTestId('sidebar-toggle-button')) ??
+                    sidebarToggle?.querySelector('button');
+                expect(sidebarToggle).toBeTruthy();
+                expect(sidebarButton).toBeTruthy();
+
+                const toggleSidebarSpy = jest.spyOn(store, 'toggleSidebar');
+
+                spectator.click(sidebarButton);
+
+                expect(toggleSidebarSpy).toHaveBeenCalled();
+            });
+
+            it('should render both open and close sidebar icons, hiding one per state', () => {
+                const openIcon = spectator.query(byTestId('sidebar-open-icon'));
+                const closeIcon = spectator.query(byTestId('sidebar-close-icon'));
+                expect(openIcon).toBeTruthy();
+                expect(closeIcon).toBeTruthy();
+                // One of the two icons must be hidden at any given time
+                const openHidden = openIcon?.classList.contains('hidden');
+                const closeHidden = closeIcon?.classList.contains('hidden');
+                expect(openHidden).not.toBe(closeHidden);
+            });
+
+            describe('TabView Styling', () => {
+                it('should apply single-tab class when only one tab exists', () => {
+                    const tabView = spectator.query('.dot-edit-content-tabview');
+                    component.$hasSingleTab = signal(true);
+                    spectator.detectChanges();
+
+                    expect(tabView.classList.contains('dot-edit-content-tabview--single-tab')).toBe(
+                        true
+                    );
+                });
+            });
+        });
+    });
+
+    describe('Sidebar State', () => {
+        beforeEach(() => {
+            dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                of(MOCK_CONTENTTYPE_2_TABS)
+            );
+            dotEditContentService.getContentById.mockReturnValue(of(MOCK_CONTENTLET_1_OR_2_TABS));
+            workflowActionsService.getByInode.mockReturnValue(
+                of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+            );
+            workflowActionsService.getWorkFlowActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+            workflowActionsFireService.fireTo.mockReturnValue(of(MOCK_CONTENTLET_1_OR_2_TABS));
+            dotContentletService.canLock.mockReturnValue(
+                of({ canLock: true } as DotContentletCanLock)
+            );
+
+            store.initializeExistingContent({
+                inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                depth: DotContentletDepths.ONE
+            });
+            spectator.detectChanges();
+        });
+
+        it('should render edit-content-actions element', () => {
+            const editContentActions = spectator.query(byTestId('edit-content-actions'));
+            expect(editContentActions).toBeTruthy();
+        });
+
+        describe('Workflow Actions Component', () => {
+            it('should show DotWorkflowActionsComponent when showWorkflowActions is true', () => {
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS) // Single workflow actions trigger the show
+                );
+                store.initializeExistingContent({
+                    inode: 'inode',
+                    depth: DotContentletDepths.ONE
+                });
+                spectator.detectChanges();
+
+                const workflowActions = spectator.query(DotWorkflowActionsComponent);
+                expect(store.showWorkflowActions()).toBe(true);
+                expect(workflowActions).toBeTruthy();
+            });
+
+            it('should hide DotWorkflowActionsComponent when showWorkflowActions is false', () => {
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_MULTIPLE_WORKFLOW_ACTIONS) // Multiple workflow actions trigger the hide
+                );
+
+                store.initializeExistingContent({
+                    inode: 'inode',
+                    depth: DotContentletDepths.ONE
+                });
+                spectator.detectChanges();
+
+                const workflowActions = spectator.query(DotWorkflowActionsComponent);
+                expect(store.showWorkflowActions()).toBe(false);
+                expect(workflowActions).toBeFalsy();
+            });
+
+            it('should send the correct parameters when firing an action', () => {
+                const spy = jest.spyOn(store, 'fireWorkflowAction');
+
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                );
+                store.initializeExistingContent({
+                    inode: 'inode',
+                    depth: DotContentletDepths.ONE
+                });
+                spectator.detectChanges();
+
+                const workflowActions = spectator.query(DotWorkflowActionsComponent);
+                workflowActions.actionFired.emit({ id: '1' } as DotCMSWorkflowAction);
+
+                expect(spy).toHaveBeenCalledWith({
+                    actionId: '1',
+                    inode: 'cc120e84-ae80-49d8-9473-36d183d0c1c9',
+                    data: {
+                        contentlet: {
+                            contentType: 'TestMock',
+                            text1: 'content text 1',
+                            text11: 'Tab 2 input content',
+                            text2: 'content text 2',
+                            text3: 'default value modified',
+                            multiselect: 'A,B,C',
+                            languageId: '',
+                            identifier: null,
+                            disabledWYSIWYG: ['wysiwygField1', 'wysiwygField2']
+                        }
+                    }
+                });
+            });
+
+            it('should call the wizard service when the workflow action is fired', () => {
+                const wizardService = spectator.inject(DotWizardService);
+
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                );
+                store.initializeExistingContent({
+                    inode: 'inode',
+                    depth: DotContentletDepths.ONE
+                });
+                spectator.detectChanges();
+
+                const workflowActions = spectator.query(DotWorkflowActionsComponent);
+                workflowActions.actionFired.emit({
+                    id: '1',
+                    actionInputs: [{ id: 'move', body: {} }]
+                } as DotCMSWorkflowAction);
+
+                expect(wizardService.open).toHaveBeenCalled();
+            });
+
+            describe('commentable and assignable dialog', () => {
+                let wizardService: DotWizardService;
+                let workflowActionsComponent: DotWorkflowActionsComponent;
+
+                beforeEach(() => {
+                    workflowActionsService.getWorkFlowActions.mockReturnValue(
+                        of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                    );
+                    store.initializeExistingContent({
+                        inode: 'inode',
+                        depth: DotContentletDepths.ONE
+                    });
+                    spectator.detectChanges();
+
+                    wizardService = spectator.inject(DotWizardService);
+                    workflowActionsComponent = spectator.query(DotWorkflowActionsComponent);
+                    (wizardService.open as jest.Mock).mockClear();
+                });
+
+                it('should open wizard when action has commentable input', () => {
+                    workflowActionsComponent.actionFired.emit({
+                        id: '1',
+                        actionInputs: [{ id: 'commentable', body: {} }]
+                    } as DotCMSWorkflowAction);
+
+                    expect(wizardService.open).toHaveBeenCalled();
+                });
+
+                it('should open wizard when action has assignable input', () => {
+                    workflowActionsComponent.actionFired.emit({
+                        id: '1',
+                        actionInputs: [{ id: 'assignable', body: {} }]
+                    } as DotCMSWorkflowAction);
+
+                    expect(wizardService.open).toHaveBeenCalled();
+                });
+
+                it('should open wizard when action has both commentable and assignable inputs', () => {
+                    workflowActionsComponent.actionFired.emit({
+                        id: '1',
+                        actionInputs: [
+                            { id: 'commentable', body: {} },
+                            { id: 'assignable', body: {} }
+                        ]
+                    } as DotCMSWorkflowAction);
+
+                    expect(wizardService.open).toHaveBeenCalled();
+                });
+
+                it('should not open wizard when action has no inputs', () => {
+                    workflowActionsComponent.actionFired.emit({
+                        id: '1'
+                    } as DotCMSWorkflowAction);
+
+                    expect(wizardService.open).not.toHaveBeenCalled();
+                });
+            });
+        });
+    });
+
+    describe('Preview Button', () => {
+        let windowOpenSpy: jest.SpyInstance;
+
+        afterEach(() => {
+            // Restore the original implementation of window.open
+            windowOpenSpy.mockRestore();
+        });
+
+        describe('With URL Map', () => {
+            beforeEach(() => {
+                // Mock window.open
+                windowOpenSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
+
+                dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                    of(MOCK_CONTENTTYPE_2_TABS)
+                );
+                dotEditContentService.getContentById.mockReturnValue(
+                    of({
+                        ...MOCK_CONTENTLET_1_OR_2_TABS,
+                        URL_MAP_FOR_CONTENT: '/blog/post/5-snow-sports-to-try-this-winter'
+                    })
+                );
+                workflowActionsService.getByInode.mockReturnValue(
+                    of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+                );
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                );
+                dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: true } as DotContentletCanLock)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+                spectator.detectChanges();
+            });
+            it('should render the preview button when $showPreviewLink is true', () => {
+                const previewButton = spectator.query(byTestId('preview-button'));
+                expect(previewButton).toBeTruthy();
+            });
+
+            it('should call showPreview when the preview button is clicked', () => {
+                const showPreviewSpy = jest.spyOn(component, 'showPreview');
+                const previewButton = spectator.query(byTestId('preview-button'));
+
+                spectator.click(previewButton);
+
+                expect(showPreviewSpy).toHaveBeenCalled();
+            });
+
+            it('should call window.open when showPreview is executed', () => {
+                const expectedUrl = generatePreviewUrl({
+                    ...MOCK_CONTENTLET_1_OR_2_TABS,
+                    URL_MAP_FOR_CONTENT: '/blog/post/5-snow-sports-to-try-this-winter'
+                });
+                component.showPreview();
+                expect(windowOpenSpy).toHaveBeenCalledWith(expectedUrl, '_blank');
+            });
+        });
+
+        describe('Without URL Map', () => {
+            beforeEach(() => {
+                // Mock window.open
+                windowOpenSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
+
+                dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                    of(MOCK_CONTENTTYPE_2_TABS)
+                );
+                dotEditContentService.getContentById.mockReturnValue(
+                    of(MOCK_CONTENTLET_1_OR_2_TABS)
+                );
+                workflowActionsService.getByInode.mockReturnValue(
+                    of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+                );
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                );
+                dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: true } as DotContentletCanLock)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+                spectator.detectChanges();
+            });
+
+            it('should not render the preview button when $showPreviewLink is false', () => {
+                const previewButton = spectator.query(byTestId('preview-button'));
+                expect(previewButton).toBeFalsy();
+            });
+        });
+    });
+
+    describe('Lock functionality', () => {
+        beforeEach(() => {
+            dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                of(MOCK_CONTENTTYPE_1_TAB)
+            );
+            workflowActionsService.getByInode.mockReturnValue(
+                of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+            );
+            dotEditContentService.getContentById.mockReturnValue(of(MOCK_CONTENTLET_1_OR_2_TABS));
+            workflowActionsService.getWorkFlowActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+        });
+
+        describe('Locked / Unlocked State', () => {
+            beforeEach(() => {
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: true } as DotContentletCanLock)
+                );
+
+                dotContentletService.lockContent.mockReturnValue(
+                    of({
+                        ...MOCK_CONTENTLET_1_OR_2_TABS,
+                        locked: true,
+                        lockedBy: 'dotcms.org.1',
+                        lockedByName: 'Admin User',
+                        lockedOn: new Date()
+                    } as DotCMSContentlet)
+                );
+
+                dotContentletService.unlockContent.mockReturnValue(
+                    of({
+                        ...MOCK_CONTENTLET_1_OR_2_TABS,
+                        locked: false,
+                        lockedBy: null,
+                        lockedByName: null,
+                        lockedOn: null
+                    } as DotCMSContentlet)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+            });
+
+            it('should call lockContent when switch is turned on', () => {
+                const lockSwitch = spectator.query(ToggleSwitch);
+
+                lockSwitch.onChange.emit({ checked: true } as ToggleSwitchChangeEvent);
+
+                expect(dotContentletService.lockContent).toHaveBeenCalled();
+            });
+
+            it('should call unlockContent when switch is turned off', () => {
+                const lockSwitch = spectator.query(ToggleSwitch);
+
+                lockSwitch.onChange.emit({ checked: false } as ToggleSwitchChangeEvent);
+
+                expect(dotContentletService.unlockContent).toHaveBeenCalled();
+            });
+
+            it('should not reinitialize the form when only lock state changes', () => {
+                const initFormSpy = jest.spyOn(
+                    component as DotEditContentFormComponent & { initializeForm(): void },
+                    'initializeForm'
+                );
+
+                const lockSwitch = spectator.query(ToggleSwitch);
+                lockSwitch.onChange.emit({ checked: true } as ToggleSwitchChangeEvent);
+                spectator.detectChanges();
+
+                // identifier/inode/modDate did not change — form must not rebuild,
+                // otherwise in-flight field state (e.g. category selections) is lost.
+                expect(initFormSpy).not.toHaveBeenCalled();
+            });
+        });
+
+        describe('cant lock', () => {
+            beforeEach(() => {
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: false } as DotContentletCanLock)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                }); // called with the inode of the contentlet
+
+                spectator.detectChanges();
+            });
+
+            it('should hide the lock switch when user can not lock', () => {
+                const lockSwitch = spectator.query(ToggleSwitch);
+                expect(lockSwitch).toBe(null);
+            });
+        });
+
+        describe('Form dirty state after lock toggle', () => {
+            // Mirrors the fallback timer in #scheduleMarkPristineAfterInit
+            // (race(appRef.isStable, timer(500))). Named so the coupling is explicit
+            // and breaks loudly here if the production debounce changes.
+            const PRISTINE_RESET_DEBOUNCE_MS = 500;
+
+            beforeEach(() => {
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: true } as DotContentletCanLock)
+                );
+
+                dotContentletService.lockContent.mockReturnValue(
+                    of({
+                        ...MOCK_CONTENTLET_1_OR_2_TABS,
+                        locked: true,
+                        lockedBy: 'dotcms.org.1',
+                        lockedByName: 'Admin User',
+                        lockedOn: new Date()
+                    } as DotCMSContentlet)
+                );
+
+                dotContentletService.unlockContent.mockReturnValue(
+                    of({
+                        ...MOCK_CONTENTLET_1_OR_2_TABS,
+                        locked: false,
+                        lockedBy: null,
+                        lockedByName: null,
+                        lockedOn: null
+                    } as DotCMSContentlet)
+                );
+
+                // tick(500) triggers downstream effects (history feature loads versions)
+                // that hit dotEditContentService — mock these so the fakeAsync flush
+                // doesn't crash with "Cannot read properties of undefined".
+                dotEditContentService.getVersions.mockReturnValue(
+                    of({
+                        entity: [],
+                        pagination: null,
+                        errors: [],
+                        i18nMessagesMap: {},
+                        messages: [],
+                        permissions: []
+                    })
+                );
+                dotEditContentService.getPushPublishHistory.mockReturnValue(
+                    of({
+                        entity: [],
+                        pagination: null,
+                        errors: [],
+                        i18nMessagesMap: {},
+                        messages: [],
+                        permissions: []
+                    })
+                );
+            });
+
+            it('should keep the form pristine when content opens locked (AC1, AC2, AC7)', fakeAsync(() => {
+                dotEditContentService.getContentById.mockReturnValue(
+                    of({
+                        ...MOCK_CONTENTLET_1_OR_2_TABS,
+                        locked: true,
+                        lockedBy: 'dotcms.org.1',
+                        lockedByName: 'Admin User',
+                        lockedOn: new Date()
+                    } as DotCMSContentlet)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                // Drain the 500ms fallback timer in #scheduleMarkPristineAfterInit
+                tick(PRISTINE_RESET_DEBOUNCE_MS);
+                spectator.detectChanges();
+
+                expect(component.form.dirty).toBe(false);
+                expect(component.form.pristine).toBe(true);
+
+                flush();
+            }));
+
+            it('should not mark form dirty when the lock toggle emits onChange (AC2 regression guard)', fakeAsync(() => {
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                tick(PRISTINE_RESET_DEBOUNCE_MS);
+                spectator.detectChanges();
+
+                expect(component.form.pristine).toBe(true);
+
+                const lockSwitch = spectator.query(ToggleSwitch);
+                lockSwitch.onChange.emit({ checked: true } as ToggleSwitchChangeEvent);
+                spectator.detectChanges();
+
+                // After fix: the toggle is { standalone: true }, so it is not part of the form.
+                expect(dotContentletService.lockContent).toHaveBeenCalled();
+                expect(component.form.dirty).toBe(false);
+
+                flush();
+            }));
+
+            it('should mark form dirty when a real field is edited (AC5, AC8)', fakeAsync(() => {
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                tick(PRISTINE_RESET_DEBOUNCE_MS);
+                spectator.detectChanges();
+
+                expect(component.form.pristine).toBe(true);
+
+                // Real user edit routed through the rendered field input, so Angular's forms
+                // machinery (not a manual markAsDirty) is what dirties the control.
+                const input = spectator.query(byTestId('text2')) as HTMLInputElement;
+                spectator.typeInElement('edited via DOM', input);
+                spectator.detectChanges();
+
+                expect(component.form.get('text2')?.dirty).toBe(true);
+                expect(component.form.dirty).toBe(true);
+
+                flush();
+            }));
+
+            it('should mark form dirty when locked content is unlocked and then a field is edited (AC6)', fakeAsync(() => {
+                const lockedMock = {
+                    ...MOCK_CONTENTLET_1_OR_2_TABS,
+                    locked: true,
+                    lockedBy: 'dotcms.org.1',
+                    lockedByName: 'Admin User',
+                    lockedOn: new Date()
+                } as DotCMSContentlet;
+                dotEditContentService.getContentById.mockReturnValue(of(lockedMock));
+
+                store.initializeExistingContent({
+                    inode: lockedMock.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                tick(PRISTINE_RESET_DEBOUNCE_MS); // drain #scheduleMarkPristineAfterInit timer
+                spectator.detectChanges();
+
+                expect(component.form.pristine).toBe(true);
+                expect(component.form.dirty).toBe(false);
+
+                const lockSwitch = spectator.query(ToggleSwitch);
+                lockSwitch.onChange.emit({ checked: false } as ToggleSwitchChangeEvent);
+
+                expect(dotContentletService.unlockContent).toHaveBeenCalled();
+
+                spectator.detectChanges();
+
+                // Real user edit routed through the rendered field input after unlocking.
+                const input = spectator.query(byTestId('text2')) as HTMLInputElement;
+                spectator.typeInElement('edited after unlock', input);
+                spectator.detectChanges();
+
+                expect(component.form.get('text2')?.dirty).toBe(true);
+                expect(component.form.dirty).toBe(true);
+
+                flush();
+            }));
+
+            it('should not re-enable the form when toggling lock so field CVAs do not re-emit (#35754, AC2)', fakeAsync(() => {
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                tick(PRISTINE_RESET_DEBOUNCE_MS);
+                spectator.detectChanges();
+
+                expect(component.form.enabled).toBe(true);
+                expect(component.form.pristine).toBe(true);
+
+                const enableSpy = jest.spyOn(component.form, 'enable');
+
+                const lockSwitch = spectator.query(ToggleSwitch);
+                lockSwitch.onChange.emit({ checked: true } as ToggleSwitchChangeEvent);
+                spectator.detectChanges();
+
+                expect(dotContentletService.lockContent).toHaveBeenCalled();
+
+                // The lock patch replaces the contentlet reference, so the enable/disable
+                // effect re-runs — but the form is already enabled, so the idempotent guard
+                // must skip enable(). A redundant enable() would make async field CVAs (e.g.
+                // the date field) re-emit and wrongly dirty the form.
+                expect(enableSpy).not.toHaveBeenCalled();
+                expect(component.form.dirty).toBe(false);
+                expect(component.form.pristine).toBe(true);
+
+                flush();
+            }));
+
+            it('should preserve a real unsaved edit when toggling lock (#35754, AC6 regression)', fakeAsync(() => {
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                tick(PRISTINE_RESET_DEBOUNCE_MS);
+                spectator.detectChanges();
+
+                expect(component.form.pristine).toBe(true);
+
+                // Real user edit before locking.
+                const control = component.form.get('disabledWYSIWYG');
+                control?.setValue(['user-edit']);
+                control?.markAsDirty();
+                expect(component.form.dirty).toBe(true);
+
+                const lockSwitch = spectator.query(ToggleSwitch);
+                lockSwitch.onChange.emit({ checked: true } as ToggleSwitchChangeEvent);
+                spectator.detectChanges();
+
+                // Locking must not clobber the user's real unsaved changes.
+                expect(component.form.dirty).toBe(true);
+
+                flush();
+            }));
+        });
+    });
+
+    describe('disabledWYSIWYG functionality', () => {
+        describe('onDisabledWYSIWYGChange', () => {
+            beforeEach(() => {
+                dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                    of(MOCK_CONTENTTYPE_1_TAB)
+                );
+                workflowActionsService.getByInode.mockReturnValue(
+                    of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+                );
+                dotEditContentService.getContentById.mockReturnValue(
+                    of(MOCK_CONTENTLET_1_OR_2_TABS)
+                );
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                );
+                dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: true } as DotContentletCanLock)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+            });
+
+            it('should update disabledWYSIWYG form control when onDisabledWYSIWYGChange is called', () => {
+                const newDisabledWYSIWYG = ['newField1', 'newField2'];
+                const disabledWYSIWYGControl = component.form.get('disabledWYSIWYG');
+
+                // Verify initial value
+                expect(disabledWYSIWYGControl?.value).toEqual(['wysiwygField1', 'wysiwygField2']);
+
+                // Call the method
+                component.onDisabledWYSIWYGChange(newDisabledWYSIWYG);
+
+                // Verify the control was updated
+                expect(disabledWYSIWYGControl?.value).toEqual(newDisabledWYSIWYG);
+            });
+
+            it('should not throw error when onDisabledWYSIWYGChange is called and form does not exist', () => {
+                // Set form to null to simulate case where form doesn't exist
+                component.form = null;
+
+                expect(() => {
+                    component.onDisabledWYSIWYGChange(['test']);
+                }).not.toThrow();
+            });
+
+            it('should not throw error when onDisabledWYSIWYGChange is called and disabledWYSIWYG control does not exist', () => {
+                // Remove the disabledWYSIWYG control
+                component.form.removeControl('disabledWYSIWYG');
+
+                expect(() => {
+                    component.onDisabledWYSIWYGChange(['test']);
+                }).not.toThrow();
+            });
+
+            it('should emit event when disabledWYSIWYG form control value changes', () => {
+                const disabledWYSIWYGControl = component.form.get('disabledWYSIWYG');
+                const spy = jest.spyOn(disabledWYSIWYGControl, 'setValue');
+
+                component.onDisabledWYSIWYGChange(['newField']);
+
+                expect(spy).toHaveBeenCalledWith(['newField'], { emitEvent: true });
+            });
+        });
+
+        describe('with different contentlet scenarios', () => {
+            it('should handle contentlet without disabledWYSIWYG property', () => {
+                dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                    of(MOCK_CONTENTTYPE_1_TAB)
+                );
+                workflowActionsService.getByInode.mockReturnValue(
+                    of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+                );
+                dotEditContentService.getContentById.mockReturnValue(
+                    of(MOCK_CONTENTLET_WITHOUT_DISABLED_WYSIWYG)
+                );
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                );
+                dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: true } as DotContentletCanLock)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_WITHOUT_DISABLED_WYSIWYG.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                const disabledWYSIWYGControl = component.form.get('disabledWYSIWYG');
+                expect(disabledWYSIWYGControl).toBeTruthy();
+                expect(disabledWYSIWYGControl?.value).toEqual([]);
+            });
+
+            it('should include disabledWYSIWYG in form values when form is processed', () => {
+                dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                    of(MOCK_CONTENTTYPE_1_TAB)
+                );
+                workflowActionsService.getByInode.mockReturnValue(
+                    of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+                );
+                dotEditContentService.getContentById.mockReturnValue(
+                    of(MOCK_CONTENTLET_1_OR_2_TABS)
+                );
+                workflowActionsService.getWorkFlowActions.mockReturnValue(
+                    of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+                );
+                dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+                dotContentletService.canLock.mockReturnValue(
+                    of({ canLock: true } as DotContentletCanLock)
+                );
+
+                store.initializeExistingContent({
+                    inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                    depth: DotContentletDepths.ONE
+                });
+
+                spectator.detectChanges();
+
+                const formValues = component.form.value;
+                expect(formValues.disabledWYSIWYG).toEqual(['wysiwygField1', 'wysiwygField2']);
+            });
+        });
+    });
+
+    describe('Form value processing', () => {
+        beforeEach(() => {
+            dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                of(MOCK_CONTENTTYPE_1_TAB)
+            );
+            workflowActionsService.getDefaultActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            workflowActionsService.getWorkFlowActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            dotContentletService.canLock.mockReturnValue(
+                of({ canLock: true } as DotContentletCanLock)
+            );
+
+            store.initializeNewContent('TestMock');
+            spectator.detectChanges();
+        });
+
+        it('should emit changeValue when form values change', () => {
+            const testValues = {
+                text1: 'test string',
+                text2: 'another string'
+            };
+
+            // Spy on the changeValue output
+            const changeValueSpy = jest.fn();
+            spectator.output('changeValue').subscribe(changeValueSpy);
+
+            // Call onFormChange
+            component.onFormChange(testValues);
+
+            // Check that the event was emitted
+            expect(changeValueSpy).toHaveBeenCalledWith(expect.objectContaining(testValues));
+        });
+
+        it('should convert non-array category values to empty array in processed form values', () => {
+            // Add a Category field to $formFields
+            const categoryField = {
+                fieldType: 'Category',
+                variable: 'categories',
+                readOnly: false,
+                required: false
+            } as unknown as DotCMSContentTypeField;
+
+            const originalFormFields = component.$formFields();
+            jest.spyOn(component, '$formFields').mockReturnValue([
+                ...originalFormFields,
+                categoryField
+            ]);
+
+            const changeValueSpy = jest.fn();
+            spectator.output('changeValue').subscribe(changeValueSpy);
+
+            // Simulate the translation scenario where categories is an empty string
+            component.onFormChange({ text1: 'value', categories: '' });
+
+            expect(changeValueSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ categories: [] })
+            );
+        });
+
+        it('should preserve array category values in processed form values', () => {
+            const categoryField = {
+                fieldType: 'Category',
+                variable: 'categories',
+                readOnly: false,
+                required: false
+            } as unknown as DotCMSContentTypeField;
+
+            const originalFormFields = component.$formFields();
+            jest.spyOn(component, '$formFields').mockReturnValue([
+                ...originalFormFields,
+                categoryField
+            ]);
+
+            const changeValueSpy = jest.fn();
+            spectator.output('changeValue').subscribe(changeValueSpy);
+
+            component.onFormChange({
+                text1: 'value',
+                categories: ['inode1', 'inode2']
+            });
+
+            expect(changeValueSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ categories: ['inode1', 'inode2'] })
+            );
+        });
+    });
+
+    describe('Historical Version Functionality', () => {
+        let historicalContentlet: DotCMSContentlet;
+
+        beforeEach(() => {
+            dotContentTypeService.getContentTypeWithRender.mockReturnValue(
+                of(MOCK_CONTENTTYPE_2_TABS)
+            );
+            dotEditContentService.getContentById.mockReturnValue(of(MOCK_CONTENTLET_1_OR_2_TABS));
+            workflowActionsService.getByInode.mockReturnValue(
+                of(MOCK_WORKFLOW_ACTIONS_NEW_ITEMNTTYPE_1_TAB)
+            );
+            workflowActionsService.getWorkFlowActions.mockReturnValue(
+                of(MOCK_SINGLE_WORKFLOW_ACTIONS)
+            );
+            dotWorkflowService.getWorkflowStatus.mockReturnValue(of(MOCK_WORKFLOW_STATUS));
+            dotContentletService.canLock.mockReturnValue(
+                of({ canLock: true } as DotContentletCanLock)
+            );
+
+            // Setup mock for historical content - used across multiple tests.
+            // Use a different inode so the form reinitialize effect detects a
+            // real identity change (matches real historical-version responses).
+            historicalContentlet = {
+                ...MOCK_CONTENTLET_1_OR_2_TABS,
+                inode: 'historical-inode',
+                text1: 'historical content'
+            };
+            dotContentletService.getContentletByInode.mockReturnValue(of(historicalContentlet));
+
+            store.initializeExistingContent({
+                inode: MOCK_CONTENTLET_1_OR_2_TABS.inode,
+                depth: DotContentletDepths.ONE
+            });
+            spectator.detectChanges();
+        });
+
+        describe('Form State Management', () => {
+            xit('should disable / enable form when exiting historical version view', () => {
+                // Start by simulating historical version state
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+                expect(component.form.disabled).toBe(true);
+
+                // Exit historical version using the store's public method
+                store.exitHistoricalView();
+                spectator.detectChanges();
+
+                // Form should be enabled again
+                expect(component.form.enabled).toBe(true);
+            });
+
+            it('should reinitialize form when contentlet changes', () => {
+                const initFormSpy = jest.spyOn(
+                    component as DotEditContentFormComponent & { initializeForm(): void },
+                    'initializeForm'
+                );
+                const initListenerSpy = jest.spyOn(
+                    component as DotEditContentFormComponent & { initializeFormListener(): void },
+                    'initializeFormListener'
+                );
+
+                // Simulate contentlet change by loading a historical version (triggers the effect)
+                store.loadVersionContent('new-inode');
+                spectator.detectChanges();
+
+                expect(initFormSpy).toHaveBeenCalled();
+                expect(initListenerSpy).toHaveBeenCalled();
+            });
+        });
+
+        describe('Historical Version UI Elements', () => {
+            it('should hide lock controls when viewing historical version', () => {
+                // Initially lock controls should be visible
+                const lockControls = spectator.query(byTestId('content-lock-controls'));
+                expect(lockControls).toBeTruthy();
+
+                // Simulate loading a historical version using the store's public method
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+
+                // Lock controls should be hidden
+                const lockControlsAfter = spectator.query(byTestId('content-lock-controls'));
+                expect(lockControlsAfter).toBeFalsy();
+            });
+
+            it('should show restore button when viewing historical version', () => {
+                // Initially restore button should not be visible
+                const restoreButton = spectator.query(
+                    byTestId('restore-historical-version-button')
+                );
+                expect(restoreButton).toBeFalsy();
+
+                // Simulate loading a historical version using the store's public method
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+
+                // Restore button should be visible
+                const restoreButtonAfter = spectator.query(
+                    byTestId('restore-historical-version-button')
+                );
+                expect(restoreButtonAfter).toBeTruthy();
+            });
+
+            it('should hide workflow actions when viewing historical version', () => {
+                // Initially workflow actions should be visible
+                const workflowActions = spectator.query(byTestId('workflow-actions'));
+                expect(workflowActions).toBeTruthy();
+
+                // Simulate loading a historical version using the store's public method
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+
+                // Workflow actions should be hidden
+                const workflowActionsAfter = spectator.query(byTestId('workflow-actions'));
+                expect(workflowActionsAfter).toBeFalsy();
+            });
+        });
+
+        describe('Restore Functionality', () => {
+            it('should call restoreCurrentHistoricalVersion when restore button is clicked', () => {
+                const restoreSpy = jest.spyOn(store, 'restoreCurrentHistoricalVersion');
+
+                // Simulate loading a historical version using the store's public method
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+
+                const restoreButton = spectator.query(
+                    byTestId('restore-historical-version-button')
+                );
+                expect(restoreButton).toBeTruthy();
+
+                // Click restore button
+                spectator.click(restoreButton);
+
+                expect(restoreSpy).toHaveBeenCalled();
+            });
+
+            it('should display correct text on restore button', () => {
+                // Mock the DotMessageService to return a translation
+                const dotMessageService = spectator.inject(DotMessageService);
+                jest.spyOn(dotMessageService, 'get').mockReturnValue('Restore');
+
+                // Simulate loading a historical version using the store's public method
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+
+                const restoreButton = spectator.query(
+                    byTestId('restore-historical-version-button')
+                );
+                expect(restoreButton).toBeTruthy();
+
+                // Check that the button contains some text (translation may not work in tests)
+                expect(restoreButton.textContent?.trim().length).toBeGreaterThan(0);
+            });
+        });
+
+        describe('State Transitions', () => {
+            it('should properly transition from normal to historical view', () => {
+                // Initial state - normal view
+                expect(store.isViewingHistoricalVersion()).toBe(false);
+                //TODO: enable this when all fields have disable state expect(component.form.enabled).toBe(true);
+
+                const lockControls = spectator.query(byTestId('content-lock-controls'));
+                const workflowActions = spectator.query(byTestId('workflow-actions'));
+                const restoreButton = spectator.query(
+                    byTestId('restore-historical-version-button')
+                );
+
+                expect(lockControls).toBeTruthy();
+                expect(workflowActions).toBeTruthy();
+                expect(restoreButton).toBeFalsy();
+
+                // Simulate loading a historical version using the store's public method
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+
+                // Check historical view state
+                //TODO: enable this when all fields have disable state expect(component.form.disabled).toBe(true);
+
+                const lockControlsAfter = spectator.query(byTestId('content-lock-controls'));
+                const workflowActionsAfter = spectator.query(byTestId('workflow-actions'));
+                const restoreButtonAfter = spectator.query(
+                    byTestId('restore-historical-version-button')
+                );
+
+                expect(lockControlsAfter).toBeFalsy();
+                expect(workflowActionsAfter).toBeFalsy();
+                expect(restoreButtonAfter).toBeTruthy();
+            });
+
+            it('should properly transition from historical to normal view', () => {
+                // Start in historical view using the store's public method
+                store.loadVersionContent('historical-inode');
+                spectator.detectChanges();
+
+                //TODO: enable this when all fields have disable state expect(component.form.disabled).toBe(true);
+                expect(spectator.query(byTestId('restore-historical-version-button'))).toBeTruthy();
+
+                // Transition back to normal view using the store's public method
+                store.exitHistoricalView();
+                spectator.detectChanges();
+
+                // Check normal view state
+                expect(component.form.enabled).toBe(true);
+
+                const lockControls = spectator.query(byTestId('content-lock-controls'));
+                const workflowActions = spectator.query(byTestId('workflow-actions'));
+                const restoreButton = spectator.query(
+                    byTestId('restore-historical-version-button')
+                );
+
+                expect(lockControls).toBeTruthy();
+                expect(workflowActions).toBeTruthy();
+                expect(restoreButton).toBeFalsy();
+            });
+        });
+    });
+
+    describe('Manual translation — $shouldRenderFields', () => {
+        beforeEach(() => {
+            // Prevent form rebuilding from creating a FormGroup and triggering
+            // extra change detection cycles that cause NG0101 inside fakeAsync.
+            type PrivateFormMethods = {
+                initializeForm: () => void;
+                initializeFormListener: () => void;
+            };
+            jest.spyOn(
+                component as unknown as PrivateFormMethods,
+                'initializeForm'
+            ).mockReturnValue(undefined);
+            jest.spyOn(
+                component as unknown as PrivateFormMethods,
+                'initializeFormListener'
+            ).mockReturnValue(undefined);
+            spectator.detectChanges();
+        });
+
+        it('should toggle $shouldRenderFields false then back to true when isManualTranslation is true', fakeAsync(() => {
+            patchState(store, { initialContentletState: 'copy', isManualTranslation: true });
+            spectator.detectChanges();
+
+            expect(component.$shouldRenderFields()).toBe(false);
+
+            tick(); // advance past the setTimeout(0)
+
+            expect(component.$shouldRenderFields()).toBe(true);
+        }));
+
+        it('should toggle $shouldRenderFields false then back to true when isManualTranslation is false (populate)', fakeAsync(() => {
+            patchState(store, { initialContentletState: 'copy', isManualTranslation: false });
+            spectator.detectChanges();
+
+            expect(component.$shouldRenderFields()).toBe(false);
+
+            tick();
+
+            expect(component.$shouldRenderFields()).toBe(true);
+        }));
+    });
+});

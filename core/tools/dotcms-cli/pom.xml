@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.dotcms</groupId>
+    <artifactId>dotcms-parent</artifactId>
+    <version>${revision}${sha1}${changelist}</version>
+    <relativePath>../../parent/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>dotcms-cli-parent</artifactId>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>api-data-model</module>
+    <module>cli</module>
+  </modules>
+
+  <properties>
+    <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
+    <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
+    <quarkus.platform.version>3.6.0</quarkus.platform.version>
+    <jreleaser-plugin.version>1.8.0</jreleaser-plugin.version>
+    <google.findbugs.version>3.0.2</google.findbugs.version>
+      <maven.compiler.release>11</maven.compiler.release>
+      <maven.compiler.source>11</maven.compiler.source>
+      <maven.compiler.target>11</maven.compiler.target>
+      <!-- Pinned to Java 11 for portability; preview features cannot be enabled at release 11. -->
+      <maven.compiler.enablePreview>false</maven.compiler.enablePreview>
+
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>${quarkus.platform.group-id}</groupId>
+        <artifactId>${quarkus.platform.artifact-id}</artifactId>
+        <version>${quarkus.platform.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <profiles>
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jreleaser</groupId>
+            <artifactId>jreleaser-maven-plugin</artifactId>
+            <version>${jreleaser-plugin.version}</version>
+            <inherited>false</inherited>
+            <configuration>
+              <gitRootSearch>true</gitRootSearch>
+              <configFile>${project.basedir}/jreleaser.yml</configFile>
+            </configuration>
+            <executions>
+              <execution>
+                <goals>
+                  <goal>full-release</goal>
+                </goals>
+                <phase>validate</phase>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

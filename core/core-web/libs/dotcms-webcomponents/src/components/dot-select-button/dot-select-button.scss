@@ -1,0 +1,6 @@
+@import "../../../../dotcms-scss/shared/colors";
+
+.active {
+    color: $color-palette-primary-500;
+    pointer-events: none;
+}

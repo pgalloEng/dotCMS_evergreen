@@ -1,0 +1,79 @@
+@use "../../../../../../../dotcms-scss/shared/colors";
+@use "../../../../../../../dotcms-scss/shared/common";
+@use "../../../../../../../dotcms-scss/shared/fonts";
+@use "../../../../../../../dotcms-scss/shared/shadows";
+@use "../../../../../../../dotcms-scss/shared/spacing";
+
+@use "variables" as *;
+
+:host ::ng-deep {
+    .p-card {
+        border: none;
+        box-shadow: shadows.$shadow-xs;
+        cursor: pointer;
+        display: flex;
+        flex-direction: row;
+        gap: spacing.$spacing-3;
+        height: 5.875rem;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+
+        .p-card-header {
+            padding: 0;
+            height: 5.875rem;
+            min-height: 5.875rem;
+            min-width: 5.875rem;
+            aspect-ratio: 1/1;
+            border-radius: common.$border-radius-sm 0 0 common.$border-radius-sm;
+
+            .thumbnail-container {
+                padding: 0.625rem;
+                width: 100%;
+                height: 100%;
+                background: colors.$color-palette-gray-200;
+
+                dot-contentlet-thumbnail {
+                    width: 100%;
+                    height: 100%;
+
+                    img {
+                        object-fit: contain;
+                        width: 100%;
+                        height: 100%;
+                    }
+                }
+            }
+        }
+
+        .p-card-body {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: spacing.$spacing-2 0;
+            padding-right: spacing.$spacing-2;
+
+            .p-card-title {
+                flex-grow: 1;
+                h2 {
+                    font-size: fonts.$font-size-md;
+                    line-height: 140%;
+                    margin: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+            }
+        }
+
+        .p-card-footer {
+            .state {
+                align-items: center;
+                display: flex;
+                gap: spacing.$spacing-1;
+            }
+        }
+    }
+}

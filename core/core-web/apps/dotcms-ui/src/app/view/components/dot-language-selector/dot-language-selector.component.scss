@@ -1,0 +1,54 @@
+@use "variables" as *;
+@use "dotcms-theme/utils/theme-variables";
+@use "dotcms-theme/utils/extends";
+@use "../../../../../../../libs/dotcms-scss/shared/colors";
+@use "../../../../../../../libs/dotcms-scss/shared/fonts";
+@use "../../../../../../../libs/dotcms-scss/shared/spacing";
+
+:host {
+    padding: spacing.$spacing-1;
+    min-width: 150px;
+
+    &::ng-deep {
+        .p-dropdown {
+            border: 0;
+            background: none;
+            width: 100%;
+
+            .p-dropdown-label {
+                color: colors.$black;
+                font-size: fonts.$font-size-md;
+            }
+        }
+
+        .p-dropdown-sm .p-dropdown .p-dropdown-label {
+            padding-left: 0;
+        }
+
+        .p-dropdown:not(.p-disabled).p-focus {
+            box-shadow: none;
+        }
+    }
+
+    &.disabled {
+        &::ng-deep dot-icon i,
+        label {
+            color: theme-variables.$field-disabled-color;
+        }
+    }
+
+    @media only screen and (max-width: $screen-lg-max) {
+        .dot-language-selector.gap-3 {
+            gap: spacing.$spacing-1 !important;
+        }
+        ::ng-deep {
+            p-dropdown.p-dropdown-sm .p-dropdown {
+                padding-left: 0;
+                .p-dropdown-label {
+                    display: none;
+                    padding: 0;
+                }
+            }
+        }
+    }
+}

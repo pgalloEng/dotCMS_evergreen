@@ -1,0 +1,8 @@
+@use "../../../../../../../../../../libs/dotcms-scss/shared/spacing";
+
+:host {
+    display: flex;
+    flex-grow: 1;
+    flex-direction: column;
+    margin-bottom: spacing.$spacing-1;
+}

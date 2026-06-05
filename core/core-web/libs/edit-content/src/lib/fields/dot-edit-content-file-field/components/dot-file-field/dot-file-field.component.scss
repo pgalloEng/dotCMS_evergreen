@@ -1,0 +1,49 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    container-name: dotFileField;
+}
+
+.dot-file-field__container {
+    border: 1px solid var(--p-inputtext-border-color);
+    border-radius: var(--p-inputtext-border-radius);
+    transition:
+        border-color var(--p-inputtext-transition-duration),
+        box-shadow var(--p-inputtext-transition-duration);
+}
+
+.dot-file-field__container:hover:not(.border-color-error) {
+    border-color: var(--p-inputtext-hover-border-color);
+}
+
+.border-color-error {
+    border-color: var(--p-inputtext-invalid-border-color);
+}
+
+/* Active state when dragging over drop zone (theme variable; not valid in [class.x] binding) */
+.dot-file-field__drop-zone--active {
+    background: #fff;
+    box-shadow:
+        0 10px 15px -3px rgb(0 0 0 / 0.1),
+        0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+/* Container query: stack drop zone and actions vertically on narrow widths */
+@container dotFileField (max-width: 500px) {
+    .dot-file-field__root--preview,
+    .dot-file-field__root--empty {
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+    }
+
+    .dot-file-field__root--empty {
+        height: auto;
+    }
+
+    .dot-file-field__root--empty .dot-file-field__drop-zone {
+        width: 100%;
+        margin-right: 0;
+        margin-bottom: 0.5rem;
+    }
+}

@@ -1,0 +1,13 @@
+@if (actions$ | async; as actions) {
+    <p-select
+        (onChange)="handleChange($event)"
+        [(ngModel)]="value"
+        [disabled]="disabled || actions.length === 0"
+        [group]="true"
+        [options]="actions"
+        [placeholder]="'contenttypes.selector.workflow.action' | dm"
+        [showClear]="true"
+        class="w-full"
+        #dropdown
+        appendTo="body" />
+}

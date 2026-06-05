@@ -1,0 +1,169 @@
+@use "../../../../shared/colors";
+@use "../../../../shared/common";
+@use "../../../../shared/fonts";
+@use "../../../../shared/spacing";
+
+@use "variables" as *;
+
+/* Base styles for inline messages */
+.p-inline-message {
+    padding: spacing.$spacing-2 spacing.$spacing-2;
+    margin: 0;
+    border-radius: common.$border-radius-md;
+    background: transparent;
+    border: 1px solid;
+}
+
+/* Styles for each type of inline message */
+.p-inline-message.p-inline-message-info {
+    background: transparent;
+    border-color: colors.$color-palette-blue;
+    color: colors.$black;
+}
+
+.p-inline-message.p-inline-message-success {
+    background: transparent;
+    border-color: colors.$color-palette-green;
+    color: colors.$black;
+}
+
+.p-inline-message.p-inline-message-warn {
+    background: transparent;
+    border-color: colors.$color-palette-yellow;
+    color: colors.$black;
+}
+
+.p-inline-message.p-inline-message-error {
+    background: transparent;
+    border-color: colors.$color-palette-red;
+    color: colors.$black;
+}
+
+/* Base styles for regular messages */
+.p-message {
+    margin: 0;
+    position: relative;
+    background: transparent;
+    border: 1px solid transparent;
+    min-height: 38px;
+    display: flex;
+    align-content: center;
+    flex-wrap: wrap;
+
+    .p-message-wrapper {
+        padding: 0 spacing.$spacing-4;
+        height: 100%;
+        width: 100%;
+    }
+
+    .p-message-text {
+        font-size: fonts.$font-size-md;
+        font-weight: fonts.$font-weight-semi-bold;
+    }
+
+    .p-message-icon {
+        font-size: fonts.$font-size-lg;
+        margin-right: spacing.$spacing-1;
+    }
+}
+
+/* Specific styles for each message type */
+.p-message.p-message-info {
+    background: colors.$color-palette-blue-tint;
+    border: none;
+    color: colors.$color-palette-blue-shade;
+
+    .p-message-icon {
+        color: colors.$color-palette-blue-shade;
+    }
+}
+
+.p-message.p-message-success {
+    background: colors.$color-palette-green-op-07;
+    border: none;
+    color: colors.$color-palette-green;
+
+    .p-message-icon {
+        color: colors.$color-palette-green;
+    }
+}
+
+.p-message.p-message-warning {
+    background: colors.$color-accessible-text-yellow-bg;
+    border: none;
+    color: colors.$color-accessible-text-yellow;
+
+    .p-message-icon,
+    .p-message-text {
+        color: colors.$color-accessible-text-yellow;
+    }
+
+    .p-button-icon {
+        color: colors.$color-accessible-text-yellow !important;
+    }
+}
+
+.p-message.p-message-error {
+    background: colors.$color-palette-red-op-07;
+    border: none;
+    color: colors.$color-palette-red;
+
+    .p-message-icon {
+        color: colors.$color-palette-red;
+    }
+}
+
+/* Styles for close button */
+.p-message .p-message-close {
+    width: spacing.$spacing-5;
+    height: spacing.$spacing-5;
+    border-radius: 50%;
+    background: transparent;
+    transition:
+        background-color $basic-speed,
+        color $basic-speed,
+        box-shadow $basic-speed;
+
+    &:hover {
+        background: colors.$color-palette-white-op-30;
+    }
+
+    &:focus {
+        outline: 0 none;
+        outline-offset: 0;
+        box-shadow: none;
+    }
+}
+
+/* Styles for centered messages */
+.p-message.message-centered .p-message-wrapper {
+    justify-content: center;
+}
+
+/* Text and details */
+.p-message {
+    .p-message-summary {
+        font-weight: fonts.$font-weight-bold;
+    }
+
+    .p-message-detail {
+        margin-left: spacing.$spacing-1;
+    }
+}
+
+/* Styles for Warning text */
+.p-message.p-message-warn .p-message-text:has(> span)::before {
+    content: "Warning ";
+    font-weight: fonts.$font-weight-semi-bold;
+}
+
+/* Styles for links inside messages */
+.p-message .p-message-text a {
+    color: var(--primary-color);
+    text-decoration: none;
+    margin-left: spacing.$spacing-0;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}

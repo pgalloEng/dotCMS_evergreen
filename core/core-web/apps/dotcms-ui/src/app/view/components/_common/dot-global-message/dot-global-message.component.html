@@ -1,0 +1,6 @@
+@if (this.message.type === 'loading') {
+    <dot-spinner [size]="'18px'" [borderSize]="'3px'" />
+} @else {
+    <i [class]="message.icon" data-testId="message-icon"></i>
+}
+<span class="dot-global-message__text" data-testId="message-text">{{ message.value }}</span>

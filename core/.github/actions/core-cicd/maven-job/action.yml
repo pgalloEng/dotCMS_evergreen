@@ -1,0 +1,433 @@
+# Maven Job Action
+#
+# This composite action sets up and runs a Maven job with extensive configuration options.
+# It handles runner preparation, caching, artifact management, and Maven execution.
+#
+# Features:
+# - Flexible runner preparation including Java and GraalVM setup
+# - Caching for Maven repository, Node.js, Yarn, and SonarQube
+# - Artifact restoration and persistence
+# - Configurable Maven execution with support for native builds
+# - Docker image handling and artifact generation
+# - Test result and build report generation
+# - Support for dotCMS license setup
+#
+# This action is designed to be highly customizable to fit various Maven-based workflow needs,
+# particularly for projects involving dotCMS, Docker, and potentially native image builds.
+
+name: 'Maven Job'
+description: 'Setup and run a Maven job'
+inputs:
+  needs-docker-image:
+    description: 'The runner needs the built dotCMS docker image'
+    required: true
+    default: 'false'
+  cleanup-runner:
+    description: 'The runner requires extra disk space'
+    required: true
+    default: 'false'
+  generate-artifacts:
+    description: 'Generate artifacts for the job'
+    required: true
+    default: 'false'
+  generate-docker:
+    description: 'Generate docker artifact'
+    required: true
+    default: 'false'
+  needs-history:
+    description: 'The runner needs the full git history'
+    required: true
+    default: 'false'
+  requires-node:
+    description: 'The job requires Node.js'
+    required: true
+    default: 'true'
+  cache-sonar:
+    description: 'Cache the SonarQube files'
+    required: false
+    default: 'false'
+  require-main:
+    description: 'Require the main tag to run this action'
+    required: true
+    default: 'false'
+  dotcms-license:
+    description: 'The license key for dotCMS'
+    required: false
+    default: ''
+  artifacts-from:
+    description: 'Download artifacts from a previous job'
+    required: false
+    default: ''
+  github-token:
+    description: 'GitHub token for authentication'
+    required: true
+  restore-classes:
+    description: 'Restore build classes'
+    required: false
+    default: 'false'
+  stage-name:
+    description: 'Stage name for the build'
+    required: true
+  maven-args:
+    description: 'Arguments for Maven build'
+    required: true
+  generates-test-results:
+    description: 'Generate test results artifacts'
+    required: false
+    default: 'false'
+  native:
+    description: 'Build native image.  Ensures that GraalVM is installed and adds correct parameters'
+    required: true
+    default: 'false'
+  version:
+    description: 'The version of the build'
+    required: false
+    default: '1.0.0-SNAPSHOT'
+  java-version:
+    description: 'The version of Java to install'
+    required: false
+  graalvm-version:
+    description: 'Override the sdkman version of GraalVM to install'
+    required: false
+  require-graalvm:
+    description: 'Require GraalVM to be installed'
+    required: true
+    default: 'false'
+  maven-compiler-release:
+    description: 'Override Maven compiler release version (e.g., 21). Preferred over source/target.'
+    required: false
+  artifact-suffix:
+    description: 'Artifact suffix without leading separator (e.g., java25, java25-ms). Dash prefix added automatically for Maven artifacts. Computed from java-version if not provided.'
+    required: false
+  docker-io-username:
+    description: 'Docker Hub username for authenticated pulls (avoids rate limiting)'
+    required: false
+    default: ''
+  docker-io-token:
+    description: 'Docker Hub token for authenticated pulls (avoids rate limiting)'
+    required: false
+    default: ''
+runs:
+  using: 'composite'
+  steps:
+    - name: Prepare Runner
+      uses: ./.github/actions/core-cicd/prepare-runner
+      with:
+        cleanup-runner: ${{ inputs.cleanup-runner }}
+        require-main: ${{ inputs.require-main }}
+        java-version: ${{ inputs.java-version }}
+        require-graalvm: ${{ inputs.native || inputs.require-graalvm }}
+        graalvm-version: ${{ inputs.graalvm-version }}
+
+    - name: Compute Artifact Suffix
+      id: artifact-suffix
+      shell: bash
+      run: |
+        # Naming Convention for Java Variants:
+        # - User input: suffix without leading separator (e.g., "java25" or "java25-ms")
+        # - Maven artifacts: use dash separator (e.g., "-java25")
+        # - Docker tags: use underscore separator (e.g., "_java25")
+        #
+        # Note: Underscore in Docker tags is non-standard but follows existing dotCMS convention.
+        # Docker typically uses dash or no separator, but we use underscore to distinguish from
+        # version dashes (e.g., "25.02.16-01_java25_abc123" vs "25.02.16-01-java25-abc123").
+        # This convention may be revisited in future.
+
+        # Use provided artifact-suffix if set, otherwise compute from java-version
+        if [ -n "${{ inputs.artifact-suffix }}" ]; then
+          RAW_SUFFIX="${{ inputs.artifact-suffix }}"
+        elif [ -n "${{ inputs.java-version }}" ]; then
+          JAVA_MAJOR=$(echo "${{ inputs.java-version }}" | grep -oE '^[0-9]+')
+          RAW_SUFFIX="java${JAVA_MAJOR}"
+        else
+          RAW_SUFFIX=""
+        fi
+
+        # Normalize: strip any leading separators, then add dash for Maven artifacts
+        if [ -n "${RAW_SUFFIX}" ]; then
+          while [[ "${RAW_SUFFIX}" =~ ^[-_] ]]; do
+            RAW_SUFFIX="${RAW_SUFFIX:1}"
+          done
+          ARTIFACT_SUFFIX="-${RAW_SUFFIX}"
+        else
+          ARTIFACT_SUFFIX=""
+        fi
+
+        echo "suffix=${ARTIFACT_SUFFIX}" >> "$GITHUB_OUTPUT"
+        echo "Artifact suffix: '${ARTIFACT_SUFFIX}'"
+
+    - id: setup-license
+      if: ${{ inputs.dotcms-license != '' }}
+      name: Setup License
+      shell: bash
+      env:
+        DOTCMS_LICENSE_KEY: ${{ inputs.dotcms-license }}
+      run: |
+        DOTCMS_LICENSE_PATH=~/.dotcms/license
+        mkdir -p ${DOTCMS_LICENSE_PATH}
+        echo "${DOTCMS_LICENSE_KEY}" > ${DOTCMS_LICENSE_PATH}/license.dat
+        echo "DOTCMS_LICENSE_FILE=${DOTCMS_LICENSE_PATH}/license.dat" >> "$GITHUB_ENV"
+
+    - id: restore-cache-maven
+      name: Restore Maven Repository Cache
+      if: ${{ inputs.artifacts-from == '' }}
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ runner.os }}-mavencore-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          ${{ runner.os }}-mavencore-
+
+    - id: restore-cache-node
+      name: Restore Node Binary Cache
+      if: ${{ inputs.requires-node == 'true' }}
+      uses: actions/cache/restore@v4
+      with:
+        path: installs
+        key: node-binary-${{ hashFiles('core-web/.nvmrc') }}
+
+    - name: Get yarn cache directory path
+      id: yarn-info
+      if: ${{ inputs.requires-node == 'true' }}
+      shell: bash
+      run: |
+        echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
+        echo "version=$(yarn -v)" >> $GITHUB_OUTPUT
+      
+
+    - id: restore-cache-yarn
+      name: Restore Yarn Cache
+      if: ${{ inputs.requires-node == 'true' }}
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.yarn-info.outputs.dir }}
+        key: ${{ runner.os }}-yarn-${{ steps.yarn-info.outputs.version }}-${{ hashFiles('**/yarn.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-yarn-${{ steps.yarn-info.outputs.version }}
+          ${{ runner.os }}-yarn-
+          
+
+    - id: cache-sonar
+      name: Cache SonarQube Packages
+      if: ${{ inputs.cache-sonar == 'true' }}
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.sonar/cache
+        key: ${{ runner.os }}-sonar
+        restore-keys: ${{ runner.os }}-sonar
+
+    - id: restore-artifact-maven-repo
+      name: Restore Maven Build Repo
+      if: ${{ inputs.artifacts-from != '' }}
+      uses: actions/download-artifact@v4
+      with:
+        run-id: ${{ inputs.artifacts-from }}
+        github-token: ${{ inputs.github-token }}
+        name: maven-repo${{ steps.artifact-suffix.outputs.suffix }}
+        path: ~/.m2/repository
+
+    - id: restore-artifact-docker-image
+      name: Restore Docker Image
+      if: ${{ inputs.needs-docker-image == 'true' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: docker-image${{ steps.artifact-suffix.outputs.suffix }}
+        path: /tmp/docker-image
+
+    - name: Load Docker image from tar file
+      shell: bash
+      if: ${{ inputs.needs-docker-image == 'true' }}
+      run: docker load < /tmp/docker-image/image.tar
+
+    - id: restore-artifact-classes
+      name: Restore Classes
+      if: ${{ inputs.restore-classes == 'true' }}
+      uses: actions/download-artifact@v4
+      with:
+        run-id: ${{ inputs.artifacts-from }}
+        github-token: ${{ inputs.github-token }}
+        name: build-classes${{ steps.artifact-suffix.outputs.suffix }}
+
+    - name: Docker Hub Login
+      if: ${{ inputs.docker-io-username != '' && inputs.docker-io-token != '' }}
+      uses: docker/login-action@v3.0.0
+      with:
+        username: ${{ inputs.docker-io-username }}
+        password: ${{ inputs.docker-io-token }}
+
+    - id: run-maven-build
+      name: Run Maven Build
+      shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
+      run: |
+        set -e  # Exit on any command failure
+        DEFAULT_ARGS="-e -B --no-transfer-progress --show-version -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn -Dprod=true"
+        MAVEN_ARGS="${{ inputs.maven-args }}"
+        if [[ "${{ inputs.generate-docker }}" == "true" ]]; then
+          DEFAULT_ARGS="$DEFAULT_ARGS -Ddocker.buildArchiveOnly=dotCMS/target"
+        fi
+        if [[ "${{ inputs.native }}" == "true" ]]; then
+          DEFAULT_ARGS="$DEFAULT_ARGS -Pnative"
+        fi
+
+        # Add Maven compiler release override flag for core modules
+        # Priority: explicit maven-compiler-release > default from java-version major > project defaults
+        # Note: Core modules use dotcms.core.compiler.release (default 11), CLI uses dotcms.cli.compiler.release (default 11) for Quarkus/GraalVM compatibility
+        COMPILER_ARGS=""
+        if [[ -n "${{ inputs.maven-compiler-release }}" ]]; then
+          # Explicit release override takes precedence
+          COMPILER_ARGS="-Ddotcms.core.compiler.release=${{ inputs.maven-compiler-release }}"
+          echo "Using explicit dotcms.core.compiler.release=${{ inputs.maven-compiler-release }}"
+        elif [[ -n "${{ inputs.java-version }}" ]]; then
+          # Default compiler release to match the overridden Java version
+          JAVA_MAJOR=$(echo "${{ inputs.java-version }}" | grep -oE '^[0-9]+')
+          COMPILER_ARGS="-Ddotcms.core.compiler.release=${JAVA_MAJOR}"
+          echo "Defaulting dotcms.core.compiler.release=${JAVA_MAJOR} to match java-version"
+        fi
+
+        FINAL_ARGS=$(echo "$DEFAULT_ARGS $COMPILER_ARGS $MAVEN_ARGS" | tr ' ' '\n' | awk '!seen[$0]++' | tr '\n' ' ')
+
+        if [[ "${{ runner.os }}" == "Windows" && "${{ inputs.native }}" == "true" ]]; then
+          echo "Building Maven with args $FINAL_ARGS"
+          cmd /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" && .\mvnw.cmd $FINAL_ARGS --file pom.xml'
+        elif [[ "${{ runner.os }}" == "Windows" ]]; then
+          echo "Building Maven with args $FINAL_ARGS"
+          .\mvnw.cmd $FINAL_ARGS --file pom.xml
+        else
+          echo "Building Maven with args $FINAL_ARGS"
+          ./mvnw $FINAL_ARGS --file pom.xml
+        fi
+
+    - id: persist-maven-repo
+      name: Persist Maven Repo
+      if: ${{ inputs.generate-artifacts == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: maven-repo${{ steps.artifact-suffix.outputs.suffix }}
+        path: ~/.m2/repository
+
+    - id: persist-docker-build-context
+      name: Persist Docker Build Context
+      if: ${{ inputs.generate-docker == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: docker-build-context${{ steps.artifact-suffix.outputs.suffix }}
+        path: dotCMS/target/docker-build.tar
+
+    - id: get-sdkman-version
+      name: Get SDKMAN Java Version
+      if: ${{ inputs.generate-docker == 'true' }}
+      shell: bash
+      run: |
+        # Use provided java-version if set, otherwise read from .sdkmanrc
+        if [ -n "${{ inputs.java-version }}" ]; then
+          SDKMAN_JAVA_VERSION="${{ inputs.java-version }}"
+          echo "Using override Java version: ${SDKMAN_JAVA_VERSION}"
+        elif [ -f ".sdkmanrc" ]; then
+          SDKMAN_JAVA_VERSION=$(awk -F= '/^java=/ {print $2}' .sdkmanrc)
+          echo "Using default Java version from .sdkmanrc: ${SDKMAN_JAVA_VERSION}"
+        else
+          echo "Error: .sdkmanrc file not found and no java-version override provided"
+          exit 1
+        fi
+        echo "SDKMAN_JAVA_VERSION=${SDKMAN_JAVA_VERSION}" >> $GITHUB_ENV
+
+    - id: build-docker-image-from-archive
+      name: Build Docker Image from Archive
+      if: ${{ inputs.generate-docker == 'true' }}
+      shell: bash
+      run: |
+        # Extract the build context from the tar archive
+        mkdir -p /tmp/docker-context
+        tar -xf dotCMS/target/docker-build.tar -C /tmp/docker-context
+
+        # Build the Docker image from the extracted context
+        docker build --build-arg SDKMAN_JAVA_VERSION="${SDKMAN_JAVA_VERSION}" -t dotcms/dotcms-test:${{ inputs.version }} /tmp/docker-context
+
+        # Verify the image was created
+        docker images dotcms/dotcms-test:${{ inputs.version }}
+
+    - id: save-docker-image
+      name: Save Docker Image to Tar File
+      if: ${{ inputs.generate-docker == 'true' }}
+      shell: bash
+      run: docker save dotcms/dotcms-test:${{ inputs.version }} > /tmp/image.tar
+
+    - id: upload-docker-image
+      name: Upload Docker Image as Artifact
+      uses: actions/upload-artifact@v4
+      if: ${{ inputs.generate-docker == 'true' }}
+      with:
+        name: docker-image${{ steps.artifact-suffix.outputs.suffix }}
+        path: /tmp/image.tar
+
+    - id: persist-build-classes
+      name: Persist Build Classes
+      if: ${{ inputs.generate-artifacts == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-classes${{ steps.artifact-suffix.outputs.suffix }}
+        path: |
+          **/target/classes/**/*.class
+          **/target/generated-sources/**/*.java
+          **/target/test-classes/**/*.class
+          LICENSE
+
+    - id: delete-built-artifacts-from-cache
+      name: Delete Built Artifacts From Cache
+      if: ${{ inputs.generate-artifacts == 'true' && steps.restore-cache-maven.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: find ~/.m2 -name \*-SNAPSHOT -type d -exec rm -rf {} +
+
+    - id: save-cache-maven
+      name: Save Maven Repository Cache
+      if: ${{ inputs.generate-artifacts == 'true' && steps.restore-cache-maven.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ steps.restore-cache-maven.outputs.cache-primary-key }}
+
+    - id: save-cache-node
+      name: Save Node Binary Cache
+      if: ${{ inputs.generate-artifacts == 'true' && steps.restore-cache-node.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: installs
+        key: ${{ steps.restore-cache-node.outputs.cache-primary-key }}
+
+    - id: save-cache-yarn
+      name: Save Yarn Cache
+      if: ${{ inputs.generate-artifacts == 'true' && steps.restore-cache-yarn.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ steps.yarn-info.outputs.dir }}
+        key: ${{ steps.restore-cache-yarn.outputs.cache-primary-key }}
+
+    - id: save-cache-sonar
+      name: Save SonarQube Cache
+      if: ${{ inputs.cache-sonar == 'true' && steps.cache-sonar.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.sonar/cache
+        key: ${{ steps.cache-sonar.outputs.cache-primary-key }}
+
+    # ---------------------------- Generate Reports Artifacts ----------------------------
+    - id: generate-build-reports-artifact
+      name: Generate Build Reports Artifact
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: "build-reports-${{ inputs.stage-name }}"
+        path: |
+          target/build-report.json
+          LICENSE
+        retention-days: 2
+
+    - id: create-test-reports-artifact
+      name: Create Test Reports Artifact
+      uses: actions/upload-artifact@v4
+      if: always() && inputs.generates-test-results == 'true'
+      with:
+        name: "build-reports-test-${{ inputs.stage-name }}"
+        path: |
+          **/target/jacoco-report/*.exec
+          **/target/*-reports/*.xml

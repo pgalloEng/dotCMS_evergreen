@@ -1,0 +1,88 @@
+@use "theme-variables";
+@use "../../../shared/colors";
+@use "../../../shared/common";
+@use "../../../shared/fonts";
+
+#inputtext-normal-border {
+    box-shadow: 0 theme-variables.$field-normal-border-size 0
+        theme-variables.$field-normal-border-color;
+}
+
+#inputtext-hover-border {
+    box-shadow: 0 theme-variables.$field-hover-border-size 0
+        theme-variables.$field-hover-border-color;
+}
+
+#inputtext-active-border {
+    box-shadow: 0 theme-variables.$field-active-border-size 0
+        theme-variables.$field-active-border-color;
+}
+
+#inputtext-disabled-border {
+    box-shadow: 0 theme-variables.$field-disabled-border-size 0
+        theme-variables.$field-disabled-border-color;
+}
+
+#inputtext-error-border {
+    box-shadow: 0 theme-variables.$field-active-border-size 0 colors.$red;
+}
+
+#field-default-state {
+    background: theme-variables.$field-normal-bgcolor;
+    border: none;
+    color: theme-variables.$field-normal-color;
+    font-weight: normal;
+}
+
+#field-hover-state {
+    background: theme-variables.$field-hover-bgcolor;
+    color: theme-variables.$field-hover-color;
+}
+
+#field-active-state {
+    background: theme-variables.$field-active-bgcolor;
+    color: theme-variables.$field-active-color;
+}
+
+#field-disabled-state {
+    background: theme-variables.$field-disabled-bgcolor none;
+    color: theme-variables.$field-disabled-color;
+}
+
+#ui-hover-state {
+    background: colors.$color-palette-gray-200;
+    color: theme-variables.$field-hover-color;
+}
+
+#ui-trigger {
+    align-items: center;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0;
+    width: theme-variables.$ui-trigger-width;
+}
+
+#ui-trigger-icon {
+    position: static;
+    margin: 0;
+}
+
+#ui-field-selectable-label {
+    border: 0;
+    line-height: common.$field-height-md;
+    max-height: common.$field-height-md;
+    padding: 0 theme-variables.$ui-trigger-width 0 0;
+}
+
+// EDIT PAGE
+
+#edit-page-selector-label {
+    color: colors.$color-palette-gray-700;
+    font-size: fonts.$font-size-sm;
+    position: absolute;
+    top: 0;
+}
+
+#edit-page-selector-field {
+    position: relative;
+}

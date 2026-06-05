@@ -1,0 +1,15 @@
+@use "../../../../../../../dotcms-scss/shared/colors";
+@use "../../../../../../../dotcms-scss/shared/common";
+
+@use "variables" as *;
+
+:host {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    display: grid;
+}
+
+.column {
+    height: 100%;
+    border-radius: common.$border-radius-sm;
+    background-color: colors.$color-palette-gray-200;
+}

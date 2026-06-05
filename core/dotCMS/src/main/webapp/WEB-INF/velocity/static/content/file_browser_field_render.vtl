@@ -1,0 +1,5 @@
+#if( $structures.isNewEditModeEnabled() )
+	#parse('/static/content/file_browser_field_render_new.vtl')
+#else
+	#parse('/static/content/file_browser_field_render_old.vtl')
+#end

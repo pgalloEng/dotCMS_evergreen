@@ -1,0 +1,23 @@
+@use "variables" as *;
+@use "mixins";
+
+:host {
+    display: inline-flex;
+
+    &[tiny] i {
+        font-size: $md-icon-size-tiny;
+    }
+
+    &[big] i {
+        font-size: $md-icon-size-big;
+    }
+
+    &[inverted] i {
+        @include mixins.dot_icon_inverted;
+    }
+
+    i {
+        font-size: $md-icon-size-big; // 24px
+        user-select: none;
+    }
+}

@@ -1,0 +1,13 @@
+@use "../../../../../../dotcms-scss/shared/colors";
+
+@use "variables" as *;
+
+::ng-deep {
+    del {
+        background-color: colors.$deleted-content-color;
+    }
+
+    ins {
+        background-color: colors.$new-content-color;
+    }
+}

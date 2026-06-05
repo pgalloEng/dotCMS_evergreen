@@ -1,0 +1,22 @@
+<p-button
+    #copyButton
+    (click)="copyUrlToClipboard($event)"
+    [class]="$clazz()"
+    [label]="label()"
+    [pTooltip]="tooltipContent"
+    [tooltipPosition]="tooltipPosition()"
+    [tooltipOptions]="{
+        showDelay: 800,
+        hideDelay: 800,
+        escape: false,
+        positionStyle: 'absolute',
+        appendTo: 'body'
+    }"
+    size="small"
+    icon="pi pi-copy"
+    data-testid="copy-to-clipboard"
+    variant="text" />
+
+<ng-template #tooltipContent>
+    <span data-testid="tooltip-content" class="whitespace-nowrap">{{ $tooltipText() }}</span>
+</ng-template>

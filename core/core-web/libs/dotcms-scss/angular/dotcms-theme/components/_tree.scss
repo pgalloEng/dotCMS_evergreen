@@ -1,0 +1,175 @@
+@use "../../../shared/colors";
+@use "../../../shared/common";
+@use "../../../shared/spacing";
+
+@use "variables" as *;
+
+.p-tree {
+    border: 1px solid $input-border-color;
+    background: colors.$white;
+    color: colors.$black;
+    padding: spacing.$spacing-2;
+    border-radius: common.$border-radius-xs;
+
+    .p-tree-container {
+        .p-treenode {
+            padding: 0;
+            margin: 2px 0;
+            outline: 0;
+
+            .p-treenode-content {
+                border-radius: common.$border-radius-xs;
+                transition: none;
+                padding: 0 $spacing-0;
+
+                .p-tree-toggler {
+                    margin-right: $spacing-0;
+                    width: $spacing-5;
+                    height: $spacing-5;
+                    color: $black;
+                    border: 0 none;
+                    background: transparent;
+                    border-radius: 50%;
+                    transition:
+                        background-color 0.2s,
+                        color 0.2s,
+                        box-shadow 0.2s;
+
+                    &:enabled:hover {
+                        color: $text-color-hover;
+                        border-color: transparent;
+                        background: $bg-hover;
+                    }
+
+                    &:focus {
+                        outline: 0 none;
+                        outline-offset: 0;
+                        box-shadow: none;
+                    }
+                }
+
+                .p-treenode-icon {
+                    margin-right: spacing.$spacing-1;
+                    color: colors.$black;
+                }
+
+                .p-checkbox {
+                    margin-right: spacing.$spacing-1;
+
+                    .p-indeterminate {
+                        .p-checkbox-icon {
+                            color: colors.$black;
+                        }
+                    }
+                }
+
+                &:focus {
+                    outline: 0 none;
+                    outline-offset: 0;
+                    box-shadow: none;
+                }
+
+                &.p-highlight {
+                    background: $bg-highlight;
+                    color: $text-color-highlight;
+
+                    .p-tree-toggler,
+                    .p-treenode-icon {
+                        color: $text-color-highlight;
+                    }
+                }
+
+                &.p-treenode-selectable:not(.p-highlight):hover {
+                    background: $bg-hover;
+                    color: $text-color-hover;
+                }
+
+                &.p-treenode-dragover {
+                    background: rgba(0, 0, 0, 0.04);
+                    color: colors.$black;
+                }
+            }
+        }
+
+        .p-tree-filter-container {
+            margin-bottom: spacing.$spacing-1;
+
+            .p-tree-filter {
+                width: 100%;
+                padding-right: spacing.$spacing-6;
+            }
+
+            .p-tree-filter-icon {
+                right: spacing.$spacing-2;
+                color: colors.$black;
+            }
+        }
+
+        .p-treenode-children {
+            padding: 0 0 0 spacing.$spacing-3;
+        }
+
+        .p-tree-loading-icon {
+            font-size: common.$icon-xl;
+        }
+
+        .p-treenode-droppoint.p-treenode-droppoint-active {
+            background-color: rgba(50, 65, 145, 0.12);
+        }
+    }
+
+    &.p-tree-horizontal {
+        .p-treenode {
+            .p-treenode-content {
+                border-radius: common.$border-radius-xs;
+                border: 1px solid $input-border-color;
+                background-color: colors.$white;
+                color: colors.$black;
+                padding: 0.571rem;
+                transition: none;
+
+                &.p-highlight {
+                    background-color: $bg-highlight;
+                    color: $text-color-highlight;
+
+                    .p-treenode-icon {
+                        color: $text-color-highlight;
+                    }
+                }
+
+                .p-tree-toggler {
+                    margin-right: spacing.$spacing-1;
+                }
+
+                .p-treenode-icon {
+                    color: colors.$black;
+                    margin-right: spacing.$spacing-1;
+                }
+
+                .p-checkbox {
+                    margin-right: spacing.$spacing-1;
+
+                    .p-checkbox-icon {
+                        color: colors.$color-palette-primary;
+                    }
+                }
+
+                .p-treenode-label:not(.p-highlight):hover {
+                    background-color: inherit;
+                    color: inherit;
+                }
+
+                &.p-treenode-selectable:not(.p-highlight):hover {
+                    background: $bg-hover;
+                    color: $text-color-hover;
+                }
+
+                &:focus {
+                    outline: 0 none;
+                    outline-offset: 0;
+                    box-shadow: none;
+                }
+            }
+        }
+    }
+}

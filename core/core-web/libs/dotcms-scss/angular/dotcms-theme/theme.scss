@@ -1,0 +1,39 @@
+@charset "UTF-8";
+
+@use "misc";
+@use "components/accordion";
+@use "components/avatar";
+@use "components/badge";
+@use "components/breadcrumb";
+// Button styles in _misc.scss and form components (_selectbutton, _calendar)
+@use "components/card";
+@use "components/chip";
+@use "components/confirmpopup";
+@use "components/contextmenu";
+@use "components/datatable";
+@use "components/dataview";
+@use "components/divider";
+@use "components/dynamicdialog";
+@use "components/form";
+@use "components/galleria";
+@use "components/image";
+@use "components/inplace";
+@use "components/listbox";
+@use "components/messages";
+@use "components/overlaypanel";
+@use "components/paginator";
+@use "components/panel";
+@use "components/progress-spinner";
+@use "components/progressbar";
+@use "components/sidebar";
+@use "components/skeleton";
+@use "components/tabview";
+@use "components/tag";
+@use "components/tieredmenu";
+@use "components/tooltip";
+@use "components/tree";
+@use "components/table";
+@use "components/splitter";
+
+@use "utils/validation";
+@use "utils/password";

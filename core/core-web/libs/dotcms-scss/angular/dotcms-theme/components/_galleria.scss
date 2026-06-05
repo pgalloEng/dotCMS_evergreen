@@ -1,0 +1,45 @@
+@use "variables" as *;
+@use "mixins";
+@use "../../../shared/colors";
+@use "../../../shared/common";
+@use "../../../shared/fonts";
+@use "../../../shared/spacing";
+
+.p-galleria {
+    & .p-galleria-item-nav {
+        background: colors.$color-palette-white-op-60;
+        color: colors.$color-palette-gray-800;
+        width: spacing.$spacing-6;
+        height: spacing.$spacing-6;
+        transition:
+            background-color $basic-speed,
+            color $basic-speed,
+            box-shadow $basic-speed;
+        border-radius: common.$border-radius-circular;
+        margin: -(spacing.$spacing-3) spacing.$spacing-1 0;
+        z-index: 1;
+
+        .p-galleria-item-prev-icon,
+        .p-galleria-item-next-icon {
+            font-size: fonts.$font-size-default;
+        }
+
+        .p-icon-wrapper .p-icon {
+            width: spacing.$spacing-2;
+            height: spacing.$spacing-2;
+        }
+
+        &:not(.p-disabled):hover {
+            background: colors.$color-palette-white-op-80;
+        }
+
+        &.p-disabled {
+            background: colors.$color-palette-white-op-60;
+            color: colors.$color-palette-gray-500;
+        }
+
+        &:focus {
+            @include mixins.field-focus;
+        }
+    }
+}

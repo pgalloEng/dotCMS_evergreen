@@ -1,0 +1,32 @@
+@import "../../../../dotcms-scss/shared/colors";
+
+dot-progress-bar {
+    text-align: center;
+
+    div {
+        color: $color-palette-secondary-500;
+        border: 1px solid $color-palette-secondary-500;
+        border-radius: var(--border-radius);
+        height: 32px;
+        width: 100%;
+        position: relative;
+        margin-bottom: 4px;
+
+        &:before {
+            content: "";
+            background-color: $color-palette-secondary-500;
+            width: calc(var(--progress-width, 0) * 1%);
+            display: flex;
+            position: absolute;
+            left: 0px;
+            bottom: 0px;
+            top: 0px;
+            max-width: 100%;
+            transition: width 100ms;
+        }
+    }
+
+    span {
+        color: $color-palette-secondary-500;
+    }
+}

@@ -1,0 +1,78 @@
+@use "variables" as *;
+@use "common";
+@use "../../../../shared/colors";
+@use "../../../../shared/common" as common2;
+@use "../../../../shared/fonts";
+@use "../../../../shared/spacing";
+
+p-checkbox.p-element {
+    gap: spacing.$spacing-1;
+
+    &.ng-dirty.ng-invalid {
+        .p-checkbox {
+            border-color: colors.$color-alert-red;
+        }
+    }
+
+    &.p-checkbox-sm {
+        .p-checkbox {
+            height: 1.25rem;
+        }
+
+        .p-checkbox-box {
+            height: 1rem;
+        }
+
+        .p-checkbox-icon {
+            width: fonts.$font-size-sm;
+            height: fonts.$font-size-sm;
+        }
+    }
+}
+
+.p-checkbox {
+    height: 1.5rem;
+    aspect-ratio: 1/1;
+    border-radius: common2.$border-radius-sm;
+    border: common.$select-border-size solid colors.$color-palette-gray-400;
+    background-color: colors.$white;
+
+    &.p-checkbox-checked,
+    &:has(.p-highlight) {
+        border-color: colors.$color-palette-primary-500;
+    }
+
+    &.p-checkbox-disabled {
+        border-color: colors.$color-palette-gray-400;
+        background-color: colors.$color-palette-gray-200;
+
+        .p-checkbox-box.p-highlight {
+            .p-checkbox-icon {
+                color: colors.$color-palette-gray-400;
+            }
+        }
+    }
+
+    .p-checkbox-box {
+        height: 1.25rem;
+        aspect-ratio: 1/1;
+    }
+
+    & + .p-checkbox-label {
+        &.p-disabled {
+            color: colors.$color-palette-gray-500;
+        }
+        &:hover {
+            cursor: pointer;
+        }
+    }
+
+    &:hover:not(:has(.p-checkbox-disabled)) {
+        cursor: pointer;
+        border-color: colors.$color-palette-primary-400;
+    }
+
+    &.p-checkbox-focused {
+        outline: common2.$field-border-size solid colors.$color-palette-primary-op-20;
+    }
+}

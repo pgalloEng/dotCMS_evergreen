@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.dotcms.core.plugins</groupId>
+        <artifactId>dotcms-core-plugins-parent</artifactId>
+        <version>${revision}${sha1}${changelist}</version>
+    </parent>
+
+    <artifactId>com.dotcms.tika-api</artifactId>
+
+    <properties>
+        <maven.deploy.skip>false</maven.deploy.skip>
+        <maven.compiler.source>11</maven.compiler.source>
+        <maven.compiler.target>11</maven.compiler.target>
+        <maven.compiler.release>11</maven.compiler.release>
+        <!-- Pinned to Java 11 for OSGi/portability; preview features cannot be enabled at release 11. -->
+        <maven.compiler.enablePreview>false</maven.compiler.enablePreview>
+    </properties>
+
+    <dependencies>
+
+    </dependencies>
+
+
+
+</project>

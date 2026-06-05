@@ -1,0 +1,83 @@
+name: Defect
+description: Report a bug or issue with existing functionality
+labels: ["OKR : Customer Support"]
+type: bug
+assignees: []
+projects: ["dotCMS/7"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Note: This template is intended for Engineering team use.**
+
+  - type: textarea
+    id: problem-statement
+    attributes:
+      label: Problem Statement
+      description: Explain the problem. How common is this issue? Who does it impact? How severely does it affect them? If this is a front-end issue, please include the Browser & OS.
+      placeholder: "Describe what happened and the impact..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: Please provide a video screencast showing the issue. If video is not possible, provide detailed steps.
+      placeholder: |
+        **Video screencast:** [Upload or link to video showing the issue]
+        
+        **Or detailed steps:**
+        1. Go to '...'
+        2. Click on '...'
+        3. Scroll down to '...'
+        4. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: What objective needs to be met in order to resolve this?
+      placeholder: |
+        - [ ] Criteria 1
+        - [ ] Criteria 2
+        - [ ] Criteria 3
+    validations:
+      required: true
+
+  - type: textarea
+    id: dotcms-version
+    attributes:
+      label: dotCMS Version
+      description: What version, or environment, is this problem related to?
+      placeholder: "e.g., 23.10.1, Latest from main branch, Cloud environment"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: How severe is this defect?
+      options:
+        - Critical - System unusable
+        - High - Major functionality broken
+        - Medium - Some functionality impacted
+        - Low - Minor issue or cosmetic
+    validations:
+      required: true
+
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Related Freshdesk tickets and Slack channels
+      placeholder: |
+        - [Freshdesk ticket #XXXXX](url)
+        - [Slack channel #XXXXX](url)
+        - Or enter "NA" if no Freshdesk ticket exists
+    validations:
+      required: true

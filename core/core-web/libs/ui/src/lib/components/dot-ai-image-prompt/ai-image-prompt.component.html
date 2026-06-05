@@ -1,0 +1,44 @@
+<div class="grid grid-cols-[2fr_3fr] gap-5">
+    <dot-ai-image-prompt-form
+        class="flex flex-col justify-center"
+        (valueChange)="store.setFormValue($event)"
+        (generate)="store.generateImage()"
+        [value]="store.currentImage()"
+        [isLoading]="store.isLoading()"
+        [hasEditorContent]="store.hasContext()" />
+
+    <div class="flex flex-col">
+        <dot-ai-image-prompt-gallery
+            class="mb-3"
+            (activeIndexChange)="store.setGalleryActiveIndex($event)"
+            (regenerate)="store.generateImage()"
+            [isLoading]="store.isLoading()"
+            [images]="store.images()"
+            [activeImageIndex]="store.galleryActiveIndex()"
+            [size]="store.formValue()?.size ?? '1024x1024'" />
+        @if (store.isLoading() || store.hasImages()) {
+            <div class="flex justify-end gap-1">
+                <p-button
+                    (onClick)="closeDialog()"
+                    [label]="'Cancel' | dm"
+                    variant="text"
+                    data-testid="close-btn"
+                    type="button" />
+                <p-button
+                    (onClick)="insertImage()"
+                    [disabled]="store.isLoading() || store.currentImageHasError()"
+                    [label]="'block-editor.extension.ai-image.insert' | dm"
+                    class="self-end"
+                    data-testid="submit-btn"
+                    type="submit"
+                    icon="pi pi-check" />
+            </div>
+        }
+    </div>
+    <p-confirmDialog
+        [style]="{ width: '500px' }"
+        key="ai-image-prompt"
+        rejectButtonStyleClass="p-button-outlined"
+        acceptIcon="null"
+        rejectIcon="null" />
+</div>

@@ -1,0 +1,63 @@
+@use "../../../shared/colors";
+@use "../../../shared/fonts";
+@use "../../../shared/spacing";
+
+@use "variables" as *;
+
+p-avatar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    .p-avatar.p-avatar-circle {
+        overflow: unset;
+
+        .p-badge-dot {
+            bottom: 0;
+            top: unset;
+            transform: unset;
+            transform-origin: unset;
+        }
+
+        img {
+            border-radius: 50%;
+        }
+    }
+
+    .p-avatar-lg {
+        width: spacing.$spacing-6;
+        height: spacing.$spacing-6;
+        min-width: spacing.$spacing-6;
+        max-width: spacing.$spacing-6;
+
+        // Support both old (.p-avatar-text) and new (.p-avatar-label) class names
+        .p-avatar-text,
+        .p-avatar-label {
+            font-size: spacing.$spacing-5;
+            line-height: spacing.$spacing-6;
+        }
+    }
+    .p-avatar-xl {
+        width: spacing.$spacing-7;
+        height: spacing.$spacing-7;
+
+        .p-avatar-text,
+        .p-avatar-label {
+            font-size: spacing.$spacing-6;
+            line-height: spacing.$spacing-7;
+        }
+    }
+}
+
+.p-avatar {
+    font-family: fonts.$font-default;
+    color: colors.$white;
+    background-color: colors.$color-palette-secondary;
+
+    // Support both old (.p-avatar-text) and new (.p-avatar-label) class names
+    .p-avatar-text,
+    .p-avatar-label {
+        font-size: spacing.$spacing-4;
+        line-height: spacing.$spacing-5;
+    }
+}

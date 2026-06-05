@@ -1,0 +1,10 @@
+<p [innerHTML]="title"></p>
+
+@if (showBackBtn) {
+    <p-button
+        (onClick)="back.emit()"
+        [style]="{ padding: '.75rem 2rem', borderRadius: '2px' }"
+        variant="outlined"
+        label="Back"
+        type="button" />
+}

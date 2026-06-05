@@ -1,0 +1,107 @@
+{
+    "name": "dotcdn",
+    "$schema": "../../node_modules/nx/schemas/project-schema.json",
+    "projectType": "application",
+    "sourceRoot": "apps/dotcdn/src",
+    "prefix": "dotcms",
+    "tags": [],
+    "targets": {
+        "build": {
+            "executor": "@angular-devkit/build-angular:browser",
+            "options": {
+                "outputPath": "dist/apps/dotcdn",
+                "index": "apps/dotcdn/src/index.html",
+                "main": "apps/dotcdn/src/main.ts",
+                "polyfills": "apps/dotcdn/src/polyfills.ts",
+                "tsConfig": "apps/dotcdn/tsconfig.app.json",
+                "assets": ["apps/dotcdn/src/favicon.ico", "apps/dotcdn/src/assets"],
+                "styles": [
+                    "libs/dotcms-scss/angular/styles.scss",
+                    "node_modules/primeicons/primeicons.css",
+                    "apps/dotcdn/src/styles.scss"
+                ],
+                "stylePreprocessorOptions": {
+                    "includePaths": ["libs/dotcms-scss/angular"]
+                },
+                "scripts": ["node_modules/chart.js/dist/chart.js"],
+                "vendorChunk": true,
+                "extractLicenses": false,
+                "buildOptimizer": false,
+                "sourceMap": true,
+                "optimization": false,
+                "namedChunks": true
+            },
+            "configurations": {
+                "production": {
+                    "fileReplacements": [
+                        {
+                            "replace": "apps/dotcdn/src/environments/environment.ts",
+                            "with": "apps/dotcdn/src/environments/environment.prod.ts"
+                        }
+                    ],
+                    "optimization": true,
+                    "outputHashing": "all",
+                    "sourceMap": false,
+                    "namedChunks": false,
+                    "extractLicenses": true,
+                    "vendorChunk": false,
+                    "buildOptimizer": true,
+                    "budgets": [
+                        {
+                            "type": "initial",
+                            "maximumWarning": "2mb",
+                            "maximumError": "5mb"
+                        },
+                        {
+                            "type": "anyComponentStyle",
+                            "maximumWarning": "6kb",
+                            "maximumError": "10kb"
+                        }
+                    ]
+                }
+            },
+            "defaultConfiguration": ""
+        },
+        "serve": {
+            "executor": "@angular/build:dev-server",
+            "options": {
+                "proxyConfig": "apps/dotcms-ui/proxy.conf.json",
+                "buildTarget": "dotcdn:build"
+            },
+            "configurations": {
+                "production": {
+                    "buildTarget": "dotcdn:build:production"
+                }
+            },
+            "continuous": true
+        },
+        "extract-i18n": {
+            "executor": "@angular/build:extract-i18n",
+            "options": {
+                "buildTarget": "dotcdn:build"
+            }
+        },
+        "lint": {
+            "executor": "@nx/eslint:lint",
+            "outputs": ["{options.outputFile}"]
+        },
+        "test": {
+            "executor": "@nx/jest:jest",
+            "outputs": ["{workspaceRoot}/coverage/apps/dotcdn"],
+            "options": {
+                "jestConfig": "apps/dotcdn/jest.config.ts",
+                "styles": [
+                    "libs/dotcms-scss/angular/styles.scss",
+                    "node_modules/primeicons/primeicons.css",
+                    "apps/dotcdn/src/styles.scss"
+                ],
+                "assets": ["apps/dotcdn/src/favicon.ico", "apps/dotcdn/src/assets"],
+                "stylePreprocessorOptions": {
+                    "includePaths": ["libs/dotcms-scss/angular"]
+                },
+                "scripts": ["node_modules/chart.js/dist/Chart.js"],
+                "tsConfig": "apps/dotcdn/tsconfig.spec.json"
+            }
+        }
+    }
+}

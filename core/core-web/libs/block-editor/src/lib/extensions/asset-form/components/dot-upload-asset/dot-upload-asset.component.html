@@ -1,0 +1,33 @@
+@if (status === 'SELECT') {
+    <p-fileUpload
+        (onSelect)="onSelectFile($event.files)"
+        [accept]="type + '/*'"
+        [customUpload]="true"
+        chooseLabel="browse files"
+        mode="basic" />
+} @else {
+    <div class="preview-container">
+        @if (status === 'UPLOAD') {
+            <dot-asset-preview [type]="type" [file]="file" [src]="src" />
+        }
+        @if (status === 'ERROR') {
+            <ng-template #errorTemplate>
+                <span class="error">{{ error }}</span>
+            </ng-template>
+        }
+    </div>
+    <div class="action-container">
+        <div class="loading-message">
+            <dot-spinner [size]="'30px'" />
+            <span (@shakeit.done)="shakeEnd($event)" class="warning" [@shakeit]="animation">
+                {{ errorMessage }}
+            </span>
+        </div>
+        <p-button
+            (onClick)="cancelAction()"
+            variant="outlined"
+            data-test-id="back-btn"
+            label="Cancel"
+            type="button" />
+    </div>
+}

@@ -1,0 +1,12 @@
+@use "../../../../../../../../../dotcms-scss/shared/spacing";
+
+@use "variables" as *;
+:host {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    a {
+        margin-top: spacing.$spacing-2;
+    }
+}

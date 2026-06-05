@@ -1,0 +1,10 @@
+@if (canAccessPortlet) {
+    <dot-iframe
+        (custom)="onCustomEvent($event)"
+        [isLoading]="isLoading()"
+        [src]="url | async"
+        #iframe />
+} @else {
+    <dot-not-license />
+}
+<router-outlet />

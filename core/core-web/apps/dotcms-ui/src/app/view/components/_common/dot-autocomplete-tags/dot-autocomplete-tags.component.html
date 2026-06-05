@@ -1,0 +1,16 @@
+<p-autoComplete
+    (onKeyUp)="checkForTag($event)"
+    (completeMethod)="filterTags($event)"
+    (keydown.enter)="$event.stopPropagation()"
+    (onSelect)="addItem()"
+    (onUnselect)="removeItem($event)"
+    [(ngModel)]="value"
+    [suggestions]="filteredOptions"
+    [multiple]="true"
+    [placeholder]="placeholder"
+    [disabled]="disabled"
+    #autoComplete
+    optionLabel="label"
+    dataKey="label"
+    inputStyleClass="ui-inputtext "
+    appendTo="body" />

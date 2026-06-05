@@ -1,0 +1,110 @@
+// Font-icons
+@use "../../shared/material-symbols-outlined";
+@import "font-awesome-4.7.0/mixins";
+@import "font-awesome-4.7.0/variables";
+@import "font-awesome-4.7.0/path";
+@import "font-awesome-4.7.0/core";
+@import "font-awesome-4.7.0/icons";
+
+@import "variables";
+
+*,
+*:before,
+*:after {
+    outline: none; // not 100% sure about this, google it
+    box-sizing: border-box;
+}
+
+:root {
+    @include root-colors();
+}
+
+// MATERIAL DESIGN FOR DOJO THEME
+@import "dijit-theme-dotcms";
+
+// DOJO THEME
+@import "dijit/theme";
+
+// BACKEND
+//@import "backend/legacy"; // THINGS WE ARE GOING TO GET RID OFF
+@import "backend/common";
+
+// Include font faces
+@include assistant-font-face(400, "Regular");
+@include assistant-font-face(500, "SemiBold");
+@include assistant-font-face(700, "Bold");
+
+#structure_inode_popup .dijitMenuItem .label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#structure_inode_popup .dijitMenuItem:has(> .separator) {
+    border-top: 1px solid $color-palette-gray-400;
+}
+
+html {
+    font-family: $font-default;
+    color: $font-color-base;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+}
+span,
+label,
+div,
+dl,
+dt,
+dd,
+ul,
+ol,
+li,
+pre,
+code,
+form,
+fieldset,
+legend,
+input,
+button,
+textarea,
+select,
+p,
+blockquote,
+th,
+td {
+    font-size: $font-size-md;
+}
+
+// Native HTML <dialog> opened via showModal() — explicit centering and
+// PrimeNG-compatible styling. :modal targets only showModal() dialogs,
+// not inline <dialog open> elements.
+dialog:modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    border: none;
+    border-radius: $border-radius-md;
+    box-shadow: 0px 10px 18px 0px hsla(230deg, 13%, 9%, 0.1);
+    padding: $spacing-4;
+
+    &::backdrop {
+        background-color: rgba(0, 0, 0, 0.4);
+    }
+}
+
+.edit-content-full-screen {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0px;
+    max-height: none;
+    padding: 0;
+    height: calc(
+        100vh - 3rem - 20px - 1rem - 0.5rem - 20px - 61px - 1rem
+    ); // This calculation represents all the elements that surrounds the element we want to make fullscreen,
+    // this way we make it occupy all the available space
+}
